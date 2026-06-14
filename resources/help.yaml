@@ -76,6 +76,13 @@ pages:
           `/antiraid release` - Release raid mode and restore channel slow mode.
           `/antiraid disable` - Disable detection and safely release raid mode.
         inline: false
+      - name: "Verification (Admin)"
+        value: |
+          `/verification setup` - Configure verification and send its button panel.
+          `/verification panel` - Replace a missing verification panel.
+          `/verification status` - Show the current verification configuration.
+          `/verification disable` - Disable verification without removing member roles.
+        inline: false
       - name: "Audit (Admin)"
         value: |
           `/auditchannel` — Scan a single channel.

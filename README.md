@@ -7,6 +7,7 @@ Vanity is a Discord moderation bot. It provides a full suite of moderation tools
 Moderation            | warn, kick, ban, unban, mute, unmute with DM notifications and mod log posting.
 Automod               | automatically punish members who post in restricted channels.
 Anti-raid protection  | detect join bursts, alert staff, apply slow mode, and action suspicious new accounts.
+Member verification   | persistent button verification with account-age checks and automatic role assignment.
 Permission auditing   | scan server roles, channels, and bot integrations for security issues.
 Moderation records    | warning history, mod notes, and action logs per member.
 Moderation cases      | numbered cases with evidence, notes, expiration, appeal status, and an audit trail.
@@ -43,6 +44,7 @@ The bot requires the following Discord permissions:
 8. Embed Links
 9. Read Message History
 10. Manage Channels
+11. Manage Roles
 
 # Environment Variables
 
@@ -99,6 +101,20 @@ Anti-raid protection detects rapid join bursts. When triggered, it alerts staff,
 optionally applies slow mode across text channels, and can timeout, kick, or ban
 accounts below the configured minimum age. Automatic punishments create numbered
 moderation cases. Raid mode automatically releases after its configured duration.
+
+## Verification
+
+Command                                       | Description
+---                                           | ---
+`/verification setup`                         | Configure the channel, verified role, account-age requirement, and send the button panel.
+`/verification panel`                         | Replace a missing verification panel using saved settings.
+`/verification status`                        | Show the current verification configuration and saved panel.
+`/verification disable`                       | Disable verification without removing existing verified roles.
+
+The verification button remains functional after bot restarts. Successful
+verification assigns the configured role and stores an audit record. The bot
+rejects managed, unreachable, administrator, and moderation-capable verified
+roles.
 
 ## Audit
 
@@ -205,6 +221,8 @@ mod_notes                     | Private staff-only notes per member.
 moderation_cases              | Numbered moderation cases with evidence, notes, status, and appeal details.
 anti_raid_settings            | Stores anti-raid detection, action, alert, and active-state configuration.
 anti_raid_slowmode_snapshots  | Stores channel slow-mode values for restoration after raid mode.
+verification_settings         | Stores verification channel, role, panel, and account-age requirements.
+verification_records          | Stores successful member verification records.
 automod_restricted_channels   | Persists restricted channel configs with punishment settings.
 rules                         | Stores server rules with rule number, text, and author.
 rule_allowed_roles            | Stores roles that are permitted to use rule commands.

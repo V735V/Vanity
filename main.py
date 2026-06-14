@@ -38,6 +38,7 @@ COGS = [
     "cogs.antiraid",
     "cogs.audit",
     "cogs.welcome",
+    "cogs.verification",
     "cogs.status",
     "cogs.rules",
     "cogs.lockdown",

@@ -99,6 +99,28 @@ _DDL: list[str] = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS verification_settings (
+        guild_id                  TEXT PRIMARY KEY,
+        enabled                   INTEGER NOT NULL DEFAULT 1,
+        channel_id                TEXT NOT NULL,
+        role_id                   TEXT NOT NULL,
+        panel_message_id          TEXT,
+        minimum_account_age_hours INTEGER NOT NULL DEFAULT 0,
+        updated_by                TEXT NOT NULL,
+        updated_at                DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS verification_records (
+        guild_id           TEXT NOT NULL,
+        user_id            TEXT NOT NULL,
+        role_id            TEXT NOT NULL,
+        account_created_at DATETIME NOT NULL,
+        verified_at        DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (guild_id, user_id)
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS automod_restricted_channels (
         channel_id    TEXT    NOT NULL,
         guild_id      TEXT    NOT NULL,
@@ -171,6 +193,10 @@ _DDL: list[str] = [
     """
     CREATE INDEX IF NOT EXISTS idx_moderation_cases_guild_user_created
     ON moderation_cases (guild_id, user_id, created_at DESC)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_verification_records_guild_verified
+    ON verification_records (guild_id, verified_at DESC)
     """,
     """
     CREATE INDEX IF NOT EXISTS idx_automod_channel_guild

@@ -11,6 +11,7 @@ import yaml
 from discord import app_commands
 from discord.ext import commands
 
+from utils.colors import DANGER_COLOR_VALUE, SUCCESS_COLOR_VALUE
 from utils.server_settings import get_mod_log_channel_id
 from utils.db import log_mod_action
 
@@ -66,8 +67,8 @@ _MUTE_LABELS: dict[int, str] = {c.value: c.name for c in MUTE_DURATION_CHOICES}
 
 # Load colors from YAML
 colors = _CONFIG.get("colors", {})
-COLOUR_AUTOMOD = discord.Color(colors.get("automod", 0xF7C6C6))
-COLOUR_OK = discord.Color(colors.get("success", 0xC6F7D9))
+COLOUR_AUTOMOD = discord.Color(colors.get("automod", DANGER_COLOR_VALUE))
+COLOUR_OK = discord.Color(colors.get("success", SUCCESS_COLOR_VALUE))
 
 # Load DM templates
 _dm_config = _CONFIG.get("punishment_dm", {})

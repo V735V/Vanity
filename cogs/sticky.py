@@ -10,10 +10,12 @@ import discord
 from discord import app_commands, ui
 from discord.ext import commands
 
+from utils.colors import SIGNATURE_COLOR_VALUE
+
 log = logging.getLogger(__name__)
 
 STICKY_COOLDOWN = 4.0
-STICKY_COLOR = 0xDCC6F7
+STICKY_COLOR = SIGNATURE_COLOR_VALUE
 STICKY_FOOTER = "Keep the conversation relevant to this channel"
 STICKY_MAX_LENGTH = 4_000
 

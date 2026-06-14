@@ -4,6 +4,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 import aiosqlite
+
+from utils.colors import DANGER_COLOR, SIGNATURE_COLOR, SUCCESS_COLOR
 from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
@@ -79,9 +81,10 @@ async def send_mod_log(
     if not log_channel:
         return
 
+    color = SUCCESS_COLOR if "Unlocked" in action else DANGER_COLOR
     embed = discord.Embed(
         title=action,
-        color=discord.Color(0xDCC6F7),
+        color=color,
     )
     embed.add_field(name="Moderator", value=moderator.mention, inline=True)
     embed.add_field(name="Target", value=target, inline=True)
@@ -99,7 +102,7 @@ async def send_channel_message(
 ) -> None:
     embed = discord.Embed(
         description=message,
-        color=discord.Color(0xDCC6F7),
+        color=SIGNATURE_COLOR,
     )
     try:
         await channel.send(embed=embed)

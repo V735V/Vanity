@@ -54,7 +54,8 @@ pages:
     fields:
       - name: "Server Setup (Admin)"
         value: |
-          `/setup` — Configure log channels, rules channel, and ban appeal form.
+          `/setup` — Configure categorized event logs, rules channel, and ban appeal form.
+          `/createeventlogs` — Create and configure separate event log channels.
           `/showsetup` — Show the current server configuration.
           `/resetsetup` — Remove a server-specific setting override.
         inline: false

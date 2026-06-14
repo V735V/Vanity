@@ -5,6 +5,7 @@ from discord import app_commands
 from discord.ext import commands
 import aiosqlite
 
+from utils.colors import SIGNATURE_COLOR
 from utils.server_settings import get_rules_channel_id
 
 async def get_allowed_roles(db: aiosqlite.Connection, guild_id: str) -> set[int]:
@@ -53,7 +54,7 @@ class Rules(commands.Cog):
         embed = discord.Embed(
             title="Server Rules",
             description=f"{row[0]}. {row[1]}",
-            color=discord.Color(0xDCC6F7),
+            color=SIGNATURE_COLOR,
         )
         rules_channel_id = get_rules_channel_id(interaction.guild.id)
         if rules_channel_id:

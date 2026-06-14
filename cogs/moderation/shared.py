@@ -5,6 +5,7 @@ import aiosqlite
 import discord
 import yaml
 
+from utils.colors import SIGNATURE_COLOR, SIGNATURE_COLOR_VALUE
 from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
@@ -29,7 +30,7 @@ def _get_color(hex_value):
     """Convert hex string like '0xDCC6F7' to discord.Color"""
     if isinstance(hex_value, str) and hex_value.startswith("0x"):
         return discord.Color(int(hex_value, 16))
-    return discord.Color(hex_value) if hex_value else discord.Color(0xDCC6F7)
+    return discord.Color(hex_value) if hex_value else SIGNATURE_COLOR
 
 color_config = _CONFIG.get("colors", {})
 COLOUR_WARN   = _get_color(color_config.get("warn", 0xFFA500))
@@ -40,8 +41,8 @@ COLOUR_PURGE  = _get_color(color_config.get("purge", 0xFF0000))
 COLOUR_UNBAN  = _get_color(color_config.get("unban", 0x2ECC71))
 COLOUR_UNMUTE = _get_color(color_config.get("unmute", 0x2ECC71))
 COLOUR_REMOVE = _get_color(color_config.get("remove", 0x2ECC71))
-COLOUR_NOTE   = _get_color(color_config.get("note", 0xDCC6F7))
-COLOUR_HIST   = _get_color(color_config.get("history", 0xDCC6F7))
+COLOUR_NOTE   = _get_color(color_config.get("note", SIGNATURE_COLOR_VALUE))
+COLOUR_HIST   = _get_color(color_config.get("history", SIGNATURE_COLOR_VALUE))
 
 
 def hierarchy_error(interaction: discord.Interaction, member: discord.Member) -> str | None:

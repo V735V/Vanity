@@ -8,10 +8,12 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from utils.colors import SIGNATURE_COLOR
+
 log = logging.getLogger(__name__)
 
 WELCOME_MESSAGE_MAX_LENGTH = 2_000
-WELCOME_COLOR = discord.Color(0xDCC6F7)
+WELCOME_COLOR = SIGNATURE_COLOR
 PLACEHOLDER_HELP = (
     "Available placeholders: {member_name}, {member_mention}, "
     "{server_name}, {member_count}"

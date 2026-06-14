@@ -97,6 +97,11 @@ _DDL: list[str] = [
         guild_id              TEXT PRIMARY KEY,
         mod_log_channel_id    TEXT,
         event_log_channel_id  TEXT,
+        message_log_channel_id TEXT,
+        voice_log_channel_id   TEXT,
+        member_log_channel_id  TEXT,
+        channel_log_channel_id TEXT,
+        role_log_channel_id    TEXT,
         rules_channel_id      TEXT,
         google_form_link      TEXT,
         updated_by            TEXT NOT NULL,
@@ -136,6 +141,28 @@ _DDL: list[str] = [
     ON sticky_messages (guild_id)
     """,
 ]
+
+_SERVER_SETTINGS_COLUMNS: dict[str, str] = {
+    "message_log_channel_id": "TEXT",
+    "voice_log_channel_id": "TEXT",
+    "member_log_channel_id": "TEXT",
+    "channel_log_channel_id": "TEXT",
+    "role_log_channel_id": "TEXT",
+}
+
+
+async def _migrate_server_settings(db: aiosqlite.Connection) -> None:
+    """Add newly introduced server setting columns to existing databases."""
+    async with db.execute("PRAGMA table_info(server_settings)") as cursor:
+        rows = await cursor.fetchall()
+    existing = {row[1] for row in rows}
+    for column, sql_type in _SERVER_SETTINGS_COLUMNS.items():
+        if column not in existing:
+            await db.execute(
+                f"ALTER TABLE server_settings ADD COLUMN {column} {sql_type}"
+            )
+
+
 async def setup_db() -> aiosqlite.Connection:
     """
     Open persistent connection with performance pragmas and security checks.
@@ -150,6 +177,7 @@ async def setup_db() -> aiosqlite.Connection:
     await db.commit()
     for statement in _DDL:
         await db.execute(statement)
+    await _migrate_server_settings(db)
     await db.commit()
     # Check file permissions after creation
     _check_db_permissions()

@@ -12,6 +12,7 @@ import yaml
 from discord import app_commands
 from discord.ext import commands
 
+from utils.colors import SIGNATURE_COLOR, SUCCESS_COLOR
 from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
@@ -119,8 +120,8 @@ def _get_embed_color(findings: list[Finding]) -> discord.Color:
     if any(f.severity == "medium" for f in findings):
         return discord.Color(0xDDAA00)  # Gold
     if findings:
-        return discord.Color(0x44AA44)  # Green for low only
-    return discord.Color(0x4488CC)  # Blue for all clear
+        return SIGNATURE_COLOR
+    return SUCCESS_COLOR
 
 
 def _scan_permission_value(

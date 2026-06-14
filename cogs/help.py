@@ -4,6 +4,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from utils.colors import SIGNATURE_COLOR_VALUE
+
 
 class HelpCog(commands.Cog):
     """Cog for the help command and command reference."""
@@ -21,7 +23,7 @@ class HelpCog(commands.Cog):
     def _create_help_pages(self) -> list[discord.Embed]:
         """Create embeds from YAML data."""
         pages = []
-        color = self.help_data.get("color", 0xDCC6F7)
+        color = self.help_data.get("color", SIGNATURE_COLOR_VALUE)
         
         for page_data in self.help_data.get("pages", []):
             embed = discord.Embed(

@@ -3,10 +3,12 @@ colors:
   message: 0xDCC6F7
   member_join: 0x57F287
   member_leave: 0xED4245
-  member_update: 0xFEE75C
+  member_update: 0xDCC6F7
   moderation: 0xED4245
-  channel: 0x5865F2
-  role: 0xEB459E
+  success: 0x57F287
+  channel: 0xDCC6F7
+  role: 0xDCC6F7
+  voice: 0xDCC6F7
 
 titles:
   message_deleted: "Message Deleted"
@@ -22,3 +24,4 @@ titles:
   role_created: "Role Created"
   role_deleted: "Role Deleted"
   role_updated: "Role Updated"
+  voice_state_updated: "Voice Activity"

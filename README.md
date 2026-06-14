@@ -146,9 +146,16 @@ Command                                       | Description
 
 Command                                       | Description
 ---                                           | ---
-`/setup`                                      | Configure log channels, rules channel, and ban appeal form.
+`/setup`                                      | Configure categorized event logs, rules channel, and ban appeal form.
+`/createeventlogs`                            | Create and configure separate event log channels.
 `/showsetup`                                  | Show effective settings and server overrides.
 `/resetsetup <setting>`                       | Remove a server-specific setting override.
+
+Event logs can be separated into message, voice, member, channel, and role log
+channels. Unconfigured categories use the general event log fallback. Message
+logs cover edits and deletions. Channel logs cover channel creation, deletion,
+and updates. Member logs cover joins, leaves, updates, bans, and unbans. Voice
+logs cover joins, leaves, moves, mute/deafen changes, streams, and cameras.
 
 # YAML Configuration
 

@@ -30,8 +30,8 @@ mute_duration_options:
 
 # Embed colors (hex format)
 colors:
-  automod: 0xF7C6C6
-  success: 0xC6F7D9
+  automod: 0xED4245
+  success: 0x57F287
 
 # Default DM message template when no custom message is set
 # Available variables: {server_name}, {channel_name}

@@ -12,8 +12,21 @@ from config import (
 SETTING_COLUMNS = {
     "mod_log_channel_id",
     "event_log_channel_id",
+    "message_log_channel_id",
+    "voice_log_channel_id",
+    "member_log_channel_id",
+    "channel_log_channel_id",
+    "role_log_channel_id",
     "rules_channel_id",
     "google_form_link",
+}
+
+EVENT_CATEGORY_SETTINGS = {
+    "message": "message_log_channel_id",
+    "voice": "voice_log_channel_id",
+    "member": "member_log_channel_id",
+    "channel": "channel_log_channel_id",
+    "role": "role_log_channel_id",
 }
 
 _cache: dict[int, dict[str, str | None]] = {}
@@ -23,17 +36,35 @@ async def load_server_settings(db: aiosqlite.Connection) -> None:
     async with db.execute(
         """
         SELECT guild_id, mod_log_channel_id, event_log_channel_id,
-               rules_channel_id, google_form_link
+               message_log_channel_id, voice_log_channel_id,
+               member_log_channel_id, channel_log_channel_id,
+               role_log_channel_id, rules_channel_id, google_form_link
         FROM server_settings
         """
     ) as cursor:
         rows = await cursor.fetchall()
 
     _cache.clear()
-    for guild_id, mod_log, event_log, rules, appeal in rows:
+    for (
+        guild_id,
+        mod_log,
+        event_log,
+        message_log,
+        voice_log,
+        member_log,
+        channel_log,
+        role_log,
+        rules,
+        appeal,
+    ) in rows:
         _cache[int(guild_id)] = {
             "mod_log_channel_id": mod_log,
             "event_log_channel_id": event_log,
+            "message_log_channel_id": message_log,
+            "voice_log_channel_id": voice_log,
+            "member_log_channel_id": member_log,
+            "channel_log_channel_id": channel_log,
+            "role_log_channel_id": role_log,
             "rules_channel_id": rules,
             "google_form_link": appeal,
         }
@@ -118,6 +149,23 @@ def get_event_log_channel_id(guild_id: int) -> int:
     if overrides.get("mod_log_channel_id"):
         return int(overrides["mod_log_channel_id"])
     return EVENT_LOG_CHANNEL_ID
+
+
+def get_event_category_channel_id(guild_id: int, category: str) -> int:
+    setting = EVENT_CATEGORY_SETTINGS.get(category)
+    if setting is None:
+        raise ValueError(f"Unknown event log category: {category}")
+    value = _cache.get(guild_id, {}).get(setting)
+    return int(value) if value else get_event_log_channel_id(guild_id)
+
+
+def get_event_log_channel_ids(guild_id: int) -> set[int]:
+    channel_ids = {get_event_log_channel_id(guild_id)}
+    channel_ids.update(
+        get_event_category_channel_id(guild_id, category)
+        for category in EVENT_CATEGORY_SETTINGS
+    )
+    return {channel_id for channel_id in channel_ids if channel_id}
 
 
 def get_rules_channel_id(guild_id: int) -> int:

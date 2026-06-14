@@ -7,7 +7,15 @@ import discord
 import yaml
 from discord.ext import commands
 
-from utils.server_settings import get_event_log_channel_id
+from utils.colors import (
+    DANGER_COLOR_VALUE,
+    SIGNATURE_COLOR_VALUE,
+    SUCCESS_COLOR_VALUE,
+)
+from utils.server_settings import (
+    get_event_category_channel_id,
+    get_event_log_channel_ids,
+)
 
 log = logging.getLogger(__name__)
 
@@ -67,8 +75,13 @@ class EventLogging(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    async def _send(self, guild: discord.Guild, embed: discord.Embed) -> None:
-        channel_id = get_event_log_channel_id(guild.id)
+    async def _send(
+        self,
+        guild: discord.Guild,
+        category: str,
+        embed: discord.Embed,
+    ) -> None:
+        channel_id = get_event_category_channel_id(guild.id, category)
         if not channel_id:
             return
         channel = guild.get_channel(channel_id)
@@ -88,18 +101,15 @@ class EventLogging(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message_delete(self, message: discord.Message) -> None:
-        event_log_channel_id = (
-            get_event_log_channel_id(message.guild.id) if message.guild else 0
-        )
         if (
             not message.guild
-            or message.channel.id == event_log_channel_id
+            or message.channel.id in get_event_log_channel_ids(message.guild.id)
             or _is_sticky_message(message)
         ):
             return
         embed = self._embed(
             _title("message_deleted", "Message Deleted"),
-            _color("message", 0xDCC6F7),
+            _color("message", SIGNATURE_COLOR_VALUE),
         )
         embed.add_field(name="Author", value=_member_name(message.author), inline=False)
         embed.add_field(name="Channel", value=message.channel.mention, inline=False)
@@ -110,7 +120,7 @@ class EventLogging(commands.Cog):
                 value=_clip("\n".join(item.url for item in message.attachments)),
                 inline=False,
             )
-        await self._send(message.guild, embed)
+        await self._send(message.guild, "message", embed)
 
     @commands.Cog.listener()
     async def on_message_edit(
@@ -118,31 +128,28 @@ class EventLogging(commands.Cog):
         before: discord.Message,
         after: discord.Message,
     ) -> None:
-        event_log_channel_id = (
-            get_event_log_channel_id(after.guild.id) if after.guild else 0
-        )
         if (
             not after.guild
-            or after.channel.id == event_log_channel_id
+            or after.channel.id in get_event_log_channel_ids(after.guild.id)
             or before.content == after.content
         ):
             return
         embed = self._embed(
             _title("message_edited", "Message Edited"),
-            _color("message", 0xDCC6F7),
+            _color("message", SIGNATURE_COLOR_VALUE),
         )
         embed.add_field(name="Author", value=_member_name(after.author), inline=False)
         embed.add_field(name="Channel", value=after.channel.mention, inline=False)
         embed.add_field(name="Before", value=_clip(before.content), inline=False)
         embed.add_field(name="After", value=_clip(after.content), inline=False)
         embed.add_field(name="Message", value=f"[Jump to message]({after.jump_url})")
-        await self._send(after.guild, embed)
+        await self._send(after.guild, "message", embed)
 
     @commands.Cog.listener()
     async def on_member_join(self, member: discord.Member) -> None:
         embed = self._embed(
             _title("member_joined", "Member Joined"),
-            _color("member_join", 0x57F287),
+            _color("member_join", SUCCESS_COLOR_VALUE),
         )
         embed.description = member.mention
         embed.add_field(name="Account", value=_member_name(member), inline=False)
@@ -152,13 +159,13 @@ class EventLogging(commands.Cog):
         )
         embed.add_field(name="Member Count", value=str(member.guild.member_count))
         embed.set_thumbnail(url=member.display_avatar.url)
-        await self._send(member.guild, embed)
+        await self._send(member.guild, "member", embed)
 
     @commands.Cog.listener()
     async def on_member_remove(self, member: discord.Member) -> None:
         embed = self._embed(
             _title("member_left", "Member Left"),
-            _color("member_leave", 0xED4245),
+            _color("member_leave", DANGER_COLOR_VALUE),
         )
         embed.add_field(name="Account", value=_member_name(member), inline=False)
         embed.add_field(name="Roles", value=_roles(member), inline=False)
@@ -169,7 +176,7 @@ class EventLogging(commands.Cog):
             )
         embed.add_field(name="Member Count", value=str(member.guild.member_count))
         embed.set_thumbnail(url=member.display_avatar.url)
-        await self._send(member.guild, embed)
+        await self._send(member.guild, "member", embed)
 
     @commands.Cog.listener()
     async def on_member_update(
@@ -203,12 +210,12 @@ class EventLogging(commands.Cog):
 
         embed = self._embed(
             _title("member_updated", "Member Updated"),
-            _color("member_update", 0xFEE75C),
+            _color("member_update", SIGNATURE_COLOR_VALUE),
         )
         embed.description = _member_name(after)
         for name, value in changes:
             embed.add_field(name=name, value=_clip(value), inline=False)
-        await self._send(after.guild, embed)
+        await self._send(after.guild, "member", embed)
 
     @commands.Cog.listener()
     async def on_member_ban(
@@ -218,41 +225,81 @@ class EventLogging(commands.Cog):
     ) -> None:
         embed = self._embed(
             _title("member_banned", "Member Banned"),
-            _color("moderation", 0xED4245),
+            _color("moderation", DANGER_COLOR_VALUE),
         )
         embed.description = _member_name(user)
         embed.set_thumbnail(url=user.display_avatar.url)
-        await self._send(guild, embed)
+        await self._send(guild, "member", embed)
 
     @commands.Cog.listener()
     async def on_member_unban(self, guild: discord.Guild, user: discord.User) -> None:
         embed = self._embed(
             _title("member_unbanned", "Member Unbanned"),
-            _color("moderation", 0xED4245),
+            _color("success", SUCCESS_COLOR_VALUE),
         )
         embed.description = _member_name(user)
         embed.set_thumbnail(url=user.display_avatar.url)
-        await self._send(guild, embed)
+        await self._send(guild, "member", embed)
+
+    @commands.Cog.listener()
+    async def on_voice_state_update(
+        self,
+        member: discord.Member,
+        before: discord.VoiceState,
+        after: discord.VoiceState,
+    ) -> None:
+        changes: list[str] = []
+        if before.channel != after.channel:
+            if before.channel is None and after.channel is not None:
+                changes.append(f"Joined {after.channel.mention}")
+            elif before.channel is not None and after.channel is None:
+                changes.append(f"Left {before.channel.mention}")
+            elif before.channel is not None and after.channel is not None:
+                changes.append(
+                    f"Moved from {before.channel.mention} to {after.channel.mention}"
+                )
+        for attribute, label in [
+            ("mute", "Server muted"),
+            ("deaf", "Server deafened"),
+            ("self_mute", "Self muted"),
+            ("self_deaf", "Self deafened"),
+            ("self_stream", "Streaming"),
+            ("self_video", "Camera"),
+        ]:
+            old_value = getattr(before, attribute, False)
+            new_value = getattr(after, attribute, False)
+            if old_value != new_value:
+                changes.append(f"{label}: {'On' if new_value else 'Off'}")
+        if not changes:
+            return
+
+        embed = self._embed(
+            _title("voice_state_updated", "Voice Activity"),
+            _color("voice", SIGNATURE_COLOR_VALUE),
+        )
+        embed.description = _member_name(member)
+        embed.add_field(name="Changes", value=_clip("\n".join(changes)), inline=False)
+        await self._send(member.guild, "voice", embed)
 
     @commands.Cog.listener()
     async def on_guild_channel_create(self, channel: discord.abc.GuildChannel) -> None:
         embed = self._embed(
             _title("channel_created", "Channel Created"),
-            _color("channel", 0x5865F2),
+            _color("channel", SIGNATURE_COLOR_VALUE),
         )
         embed.add_field(name="Channel", value=f"{channel.mention} (`{channel.id}`)")
         embed.add_field(name="Type", value=str(channel.type))
-        await self._send(channel.guild, embed)
+        await self._send(channel.guild, "channel", embed)
 
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:
         embed = self._embed(
             _title("channel_deleted", "Channel Deleted"),
-            _color("channel", 0x5865F2),
+            _color("channel", SIGNATURE_COLOR_VALUE),
         )
         embed.add_field(name="Channel", value=f"{channel.name} (`{channel.id}`)")
         embed.add_field(name="Type", value=str(channel.type))
-        await self._send(channel.guild, embed)
+        await self._send(channel.guild, "channel", embed)
 
     @commands.Cog.listener()
     async def on_guild_channel_update(
@@ -280,29 +327,29 @@ class EventLogging(commands.Cog):
             return
         embed = self._embed(
             _title("channel_updated", "Channel Updated"),
-            _color("channel", 0x5865F2),
+            _color("channel", SIGNATURE_COLOR_VALUE),
         )
         embed.description = f"{after.mention} (`{after.id}`)"
         embed.add_field(name="Changes", value=_clip("\n".join(changes)), inline=False)
-        await self._send(after.guild, embed)
+        await self._send(after.guild, "channel", embed)
 
     @commands.Cog.listener()
     async def on_guild_role_create(self, role: discord.Role) -> None:
         embed = self._embed(
             _title("role_created", "Role Created"),
-            _color("role", 0xEB459E),
+            _color("role", SIGNATURE_COLOR_VALUE),
         )
         embed.description = f"{role.mention} (`{role.id}`)"
-        await self._send(role.guild, embed)
+        await self._send(role.guild, "role", embed)
 
     @commands.Cog.listener()
     async def on_guild_role_delete(self, role: discord.Role) -> None:
         embed = self._embed(
             _title("role_deleted", "Role Deleted"),
-            _color("role", 0xEB459E),
+            _color("role", SIGNATURE_COLOR_VALUE),
         )
         embed.description = f"{role.name} (`{role.id}`)"
-        await self._send(role.guild, embed)
+        await self._send(role.guild, "role", embed)
 
     @commands.Cog.listener()
     async def on_guild_role_update(self, before: discord.Role, after: discord.Role) -> None:
@@ -321,11 +368,11 @@ class EventLogging(commands.Cog):
             return
         embed = self._embed(
             _title("role_updated", "Role Updated"),
-            _color("role", 0xEB459E),
+            _color("role", SIGNATURE_COLOR_VALUE),
         )
         embed.description = f"{after.mention} (`{after.id}`)"
         embed.add_field(name="Changes", value=_clip("\n".join(changes)), inline=False)
-        await self._send(after.guild, embed)
+        await self._send(after.guild, "role", embed)
 
 
 async def setup(bot: commands.Bot) -> None:

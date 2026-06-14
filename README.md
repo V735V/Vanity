@@ -14,8 +14,9 @@ Ban appeal pipeline   | Google Form submissions forwarded to Discord via webhook
 Rule management       | store, retrieve, and edit server rules with role-based access control.
 Event logging         | log message edits/deletions, member activity, bans, and channel/role changes.
 Server lockdown       | lock individual channels or the entire server with optional custom messages.
+Sticky messages       | keep a configured message at the bottom of selected channels.
 Spam purge            | delete all messages from a member or bot across the server within a selected time range.
-Server-configurable   | welcome messages and rules can be managed from Discord without code changes.
+Server-configurable   | welcome messages, sticky messages, and rules can be managed from Discord without code changes.
 
 # Requirements
 
@@ -132,6 +133,15 @@ Command                                       | Description
 
 Welcome messages support `{member_name}`, `{member_mention}`, `{server_name}`, and `{member_count}` placeholders.
 
+## Sticky Messages
+
+Command                                       | Description
+---                                           | ---
+`/addsticky <channel>`                        | Set a sticky message using a form.
+`/editsticky <channel>`                       | Edit a sticky message using a pre-filled form.
+`/removesticky <channel>`                     | Remove a channel's sticky message.
+`/stickylist`                                 | List active sticky messages in the server.
+
 # YAML Configuration
 
 Several feature-specific messages, colors, and settings live in the `resources/` directory.
@@ -161,6 +171,7 @@ automod_restricted_channels   | Persists restricted channel configs with punishm
 rules                         | Stores server rules with rule number, text, and author.
 rule_allowed_roles            | Stores roles that are permitted to use rule commands.
 welcome_messages              | Stores one welcome message template per server.
+sticky_messages               | Stores one sticky message configuration per channel.
 
 The database runs in WAL mode for concurrent read/write performance, with covering indexes on all (user_id, guild_id, timestamp) query patterns.
 

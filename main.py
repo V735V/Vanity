@@ -40,6 +40,7 @@ COGS = [
     "cogs.rules",
     "cogs.lockdown",
     "cogs.logging",
+    "cogs.sticky",
 ]
 
 
@@ -93,7 +94,8 @@ class VanityBot(commands.Bot):
         log.info("Bot is ready.")
 
 
-# The bot needs message and member events for automod, welcome, and event logging.
+# The bot needs message and member events for automod, sticky messages, welcome,
+# and event logging.
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True

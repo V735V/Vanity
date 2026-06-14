@@ -11,6 +11,8 @@ from config import EVENT_LOG_CHANNEL_ID
 
 log = logging.getLogger(__name__)
 
+_STICKY_FOOTER = "Keep the conversation relevant to this channel"
+
 
 def _load_config() -> dict:
     path = Path(__file__).parent.parent / "resources" / "logging.yaml"
@@ -52,6 +54,13 @@ def _member_name(member: discord.Member | discord.User) -> str:
     return f"{member} (`{member.id}`)"
 
 
+def _is_sticky_message(message: discord.Message) -> bool:
+    return any(
+        getattr(embed.footer, "text", None) == _STICKY_FOOTER
+        for embed in message.embeds
+    )
+
+
 class EventLogging(commands.Cog):
     """Log important server events to a configured Discord channel."""
 
@@ -78,7 +87,11 @@ class EventLogging(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message_delete(self, message: discord.Message) -> None:
-        if not message.guild or message.channel.id == EVENT_LOG_CHANNEL_ID:
+        if (
+            not message.guild
+            or message.channel.id == EVENT_LOG_CHANNEL_ID
+            or _is_sticky_message(message)
+        ):
             return
         embed = self._embed(
             _title("message_deleted", "Message Deleted"),

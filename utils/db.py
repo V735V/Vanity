@@ -82,6 +82,16 @@ _DDL: list[str] = [
         updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS sticky_messages (
+        channel_id    TEXT PRIMARY KEY,
+        guild_id      TEXT NOT NULL,
+        message       TEXT NOT NULL,
+        message_id    TEXT,
+        created_by    TEXT NOT NULL,
+        created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
     # Covering indexes for fast queries
     """
     CREATE INDEX IF NOT EXISTS idx_warnings_user_guild_ts
@@ -109,6 +119,10 @@ _DDL: list[str] = [
     """
     CREATE INDEX IF NOT EXISTS idx_rules_number_guild
     ON rules (rule_number, guild_id)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_sticky_messages_guild
+    ON sticky_messages (guild_id)
     """,
 ]
 async def setup_db() -> aiosqlite.Connection:

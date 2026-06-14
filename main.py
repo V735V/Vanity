@@ -35,6 +35,7 @@ COGS = [
     "cogs.help",
     "cogs.moderation",
     "cogs.automod",
+    "cogs.antiraid",
     "cogs.audit",
     "cogs.welcome",
     "cogs.status",

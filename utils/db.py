@@ -73,6 +73,32 @@ _DDL: list[str] = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS anti_raid_settings (
+        guild_id           TEXT PRIMARY KEY,
+        enabled            INTEGER NOT NULL DEFAULT 0,
+        join_threshold     INTEGER NOT NULL DEFAULT 5,
+        join_window_seconds INTEGER NOT NULL DEFAULT 10,
+        account_age_hours  INTEGER NOT NULL DEFAULT 24,
+        action             TEXT NOT NULL DEFAULT 'timeout',
+        timeout_minutes    INTEGER NOT NULL DEFAULT 60,
+        slowmode_seconds   INTEGER NOT NULL DEFAULT 10,
+        raid_duration_minutes INTEGER NOT NULL DEFAULT 30,
+        alert_channel_id   TEXT,
+        active             INTEGER NOT NULL DEFAULT 0,
+        triggered_at       DATETIME,
+        updated_by         TEXT NOT NULL,
+        updated_at         DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS anti_raid_slowmode_snapshots (
+        guild_id       TEXT NOT NULL,
+        channel_id     TEXT NOT NULL,
+        original_delay INTEGER NOT NULL,
+        PRIMARY KEY (guild_id, channel_id)
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS automod_restricted_channels (
         channel_id    TEXT    NOT NULL,
         guild_id      TEXT    NOT NULL,

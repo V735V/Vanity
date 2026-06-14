@@ -69,6 +69,13 @@ pages:
           `/automod list` — View restricted channels.
           `/automod setpunishment` — Update punishment settings.
         inline: false
+      - name: "Anti-Raid (Admin)"
+        value: |
+          `/antiraid configure` - Configure join detection and automatic protection.
+          `/antiraid status` - Show current anti-raid settings and raid mode.
+          `/antiraid release` - Release raid mode and restore channel slow mode.
+          `/antiraid disable` - Disable detection and safely release raid mode.
+        inline: false
       - name: "Audit (Admin)"
         value: |
           `/auditchannel` — Scan a single channel.

@@ -6,6 +6,7 @@ Vanity is a Discord moderation bot. It provides a full suite of moderation tools
 
 Moderation            | warn, kick, ban, unban, mute, unmute with DM notifications and mod log posting.
 Automod               | automatically punish members who post in restricted channels.
+Anti-raid protection  | detect join bursts, alert staff, apply slow mode, and action suspicious new accounts.
 Permission auditing   | scan server roles, channels, and bot integrations for security issues.
 Moderation records    | warning history, mod notes, and action logs per member.
 Moderation cases      | numbered cases with evidence, notes, expiration, appeal status, and an audit trail.
@@ -41,6 +42,7 @@ The bot requires the following Discord permissions:
 7. Send Messages
 8. Embed Links
 9. Read Message History
+10. Manage Channels
 
 # Environment Variables
 
@@ -83,6 +85,20 @@ Command                                       | Description
 `/unrestrict <channel>`                       | Remove a channel from the restricted list.
 `/setpunishment <channel>`                    | Update the punishment config for a restricted channel.
 `/list`                                       | View all restricted channels and their current configuration.
+
+## Anti-Raid
+
+Command                                       | Description
+---                                           | ---
+`/antiraid configure`                         | Configure join thresholds, account-age checks, actions, slow mode, alerts, and automatic release.
+`/antiraid status`                            | Show the current anti-raid configuration and active raid state.
+`/antiraid release`                           | Release active raid mode and restore saved channel slow-mode values.
+`/antiraid disable`                           | Disable detection and safely release active protection.
+
+Anti-raid protection detects rapid join bursts. When triggered, it alerts staff,
+optionally applies slow mode across text channels, and can timeout, kick, or ban
+accounts below the configured minimum age. Automatic punishments create numbered
+moderation cases. Raid mode automatically releases after its configured duration.
 
 ## Audit
 
@@ -187,6 +203,8 @@ warnings                      | One row per warning issued to a member.
 mod_actions                   | Logs every kick, ban, mute, unban, and unmute.
 mod_notes                     | Private staff-only notes per member.
 moderation_cases              | Numbered moderation cases with evidence, notes, status, and appeal details.
+anti_raid_settings            | Stores anti-raid detection, action, alert, and active-state configuration.
+anti_raid_slowmode_snapshots  | Stores channel slow-mode values for restoration after raid mode.
 automod_restricted_channels   | Persists restricted channel configs with punishment settings.
 rules                         | Stores server rules with rule number, text, and author.
 rule_allowed_roles            | Stores roles that are permitted to use rule commands.

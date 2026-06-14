@@ -74,6 +74,14 @@ _DDL: list[str] = [
         UNIQUE (rule_number, guild_id)
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS welcome_messages (
+        guild_id      TEXT PRIMARY KEY,
+        message       TEXT NOT NULL,
+        updated_by    TEXT NOT NULL,
+        updated_at    DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
     # Covering indexes for fast queries
     """
     CREATE INDEX IF NOT EXISTS idx_warnings_user_guild_ts

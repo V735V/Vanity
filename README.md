@@ -1,6 +1,6 @@
 # Overview
 
-Vanity is a Discord moderation bot. It provides a full suite of moderation tools, automated channel enforcement, permission auditing, server lockdown, rule management, event logging, and a personalized welcome system, all configurable through YAML files without touching the source code.
+Vanity is a Discord moderation bot. It provides a full suite of moderation tools, automated channel enforcement, permission auditing, server lockdown, rule management, event logging, and a personalized welcome system configurable through YAML files and in-server commands.
 
 # Features
 
@@ -8,14 +8,14 @@ Moderation            | warn, kick, ban, unban, mute, unmute with DM notificatio
 Automod               | automatically punish members who post in restricted channels.
 Permission auditing   | scan server roles, channels, and bot integrations for security issues.
 Moderation records    | warning history, mod notes, and action logs per member.
-Welcome DMs           | personalized embed sent to every new member on join.
+Welcome DMs           | personalized server-specific message sent to every new member on join.
 Paginated help        | staff-only command reference built entirely from YAML.
 Ban appeal pipeline   | Google Form submissions forwarded to Discord via webhook.
 Rule management       | store, retrieve, and edit server rules with role-based access control.
 Event logging         | log message edits/deletions, member activity, bans, and channel/role changes.
 Server lockdown       | lock individual channels or the entire server with optional custom messages.
 Spam purge            | delete all messages from a member or bot across the server within a selected time range.
-Fully YAML-driven     | all messages, colors, and settings configurable without code changes.
+Server-configurable   | welcome messages and rules can be managed from Discord without code changes.
 
 # Requirements
 
@@ -116,22 +116,31 @@ Command                                       | Description
 
 Command                                       | Description
 ---                                           | ---
-`/welcome <member>`                           | Manually re-send the welcome DM to a member.
 `/help`                                       | Open the paginated staff command reference.
 `/ping`                                       | Check the bot's current latency.
 `v!sync`                                      | Sync slash commands globally (prefix command).
 `v!clear`                                     | Clear all slash commands if they get stuck or duplicated.
 
+## Welcome Messages
+
+Command                                       | Description
+---                                           | ---
+`/setwelcome`                                 | Set the server's welcome DM using a form.
+`/editwelcome`                                | Edit the current welcome DM using a form.
+`/showwelcome`                                | Preview the current welcome DM.
+`/removewelcome`                              | Remove the current welcome DM.
+
+Welcome messages support `{member_name}`, `{member_mention}`, `{server_name}`, and `{member_count}` placeholders.
+
 # YAML Configuration
 
-All user-facing text, colors, and settings live in the `resources/ file_name`. You never need to edit source code to customize the bot's behavior.
+Several feature-specific messages, colors, and settings live in the `resources/` directory.
 
 File Name        | Used By        | Configures
 ---              | ---            | ---
 automod.yaml     | Automod cog    | Punishment options, mute durations, DM templates, log titles, response messages
 audit.yaml       | Audit cog      | Severity levels, permission registry, all audit message strings and labels
 moderation.yaml  | Moderation cog | Action colors, warning limit, history row limit, field value limit
-welcome.yaml     | Welcome cog    | Embed title, description, fields, footer, banner URL, color — all support format placeholders
 help.yaml        | Help cog       | All help pages — title, description, fields per page, and embed color
 logging.yaml     | Logging cog    | Event log titles and colors
 
@@ -151,6 +160,7 @@ mod_notes                     | Private staff-only notes per member.
 automod_restricted_channels   | Persists restricted channel configs with punishment settings.
 rules                         | Stores server rules with rule number, text, and author.
 rule_allowed_roles            | Stores roles that are permitted to use rule commands.
+welcome_messages              | Stores one welcome message template per server.
 
 The database runs in WAL mode for concurrent read/write performance, with covering indexes on all (user_id, guild_id, timestamp) query patterns.
 

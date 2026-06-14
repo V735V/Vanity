@@ -39,7 +39,6 @@ pages:
           `/unban` — Lift a ban using user ID.
           `/mute` — Timeout a member.
           `/unmute` — Remove a timeout early.
-          `/welcome` — Re-send welcome message to a member.
           `/rule` — Send a specific rule in chat.
         inline: false
       - name: "Purge"
@@ -72,6 +71,13 @@ pages:
           `/rule` — Send a specific rule in chat.
           `/setrulerole` — Grant a role access to rule commands.
           `/removerulerole` — Remove a role's access to rule commands.
+        inline: false
+      - name: "Welcome Messages (Admin)"
+        value: |
+          `/setwelcome` — Set the welcome message using a form.
+          `/editwelcome` — Edit the current welcome message.
+          `/showwelcome` — Preview the current welcome message.
+          `/removewelcome` — Remove the current welcome message.
         inline: false
       - name: "Lockdown (Admin)"
         value: |

@@ -14,11 +14,5 @@ EVENT_LOG_CHANNEL_ID = int(
     os.getenv("EVENT_LOG_CHANNEL_ID", os.getenv("MOD_LOG_CHANNEL_ID", "0"))
 )
 
-# Welcome Message 
+# Rules
 RULES_CHANNEL_ID = int(os.getenv("RULES_CHANNEL_ID", "0"))
-INTRODUCE_CHANNEL_ID = int(os.getenv("INTRODUCE_CHANNEL_ID", "0"))
-STUDYHELP_CHANNEL_ID = int(os.getenv("STUDYHELP_CHANNEL_ID", "0"))
-CHANNELGUIDE_CHANNEL_ID= int(os.getenv("CHANNELGUIDE_CHANNEL_ID", "0"))
-
-# Welcome Banner (optional)
-WELCOME_BANNER_URL = os.getenv("WELCOME_BANNER_URL", "")

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+
+# Dependencies
+.venv/
+venv/
+
+# Data & logs (these live in the volume)
+*.db
+*.log
+data/
+
+# Environment
+.env
+.env.*
+
+# Dev tools
+.git/
+.gitignore
+
+# Docs
+README.md

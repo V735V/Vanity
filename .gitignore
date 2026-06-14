@@ -1,0 +1,32 @@
+# Vanity Discord Bot, ".gitignore".
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# uv
+uv.lock
+
+# Secrets
+.env
+
+# Database (includes SQLite WAL mode sidecar files)
+data/
+*.db
+*.db-shm
+*.db-wal
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# Windows
+Thumbs.db
+Desktop.ini

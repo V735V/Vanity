@@ -1,0 +1,150 @@
+from __future__ import annotations
+import logging
+import os
+import stat
+import aiosqlite
+log = logging.getLogger(__name__)
+DB = os.path.join(os.getenv("DATA_DIR", "/app/data"), "warnings.db")
+def _check_db_permissions() -> None:
+    """Warn if database file has unsafe permissions."""
+    if os.path.exists(DB):
+        mode = os.stat(DB).st_mode
+        if mode & stat.S_IROTH:  # World-readable
+            log.warning(
+                "Database file %s is world-readable! Run: chmod 600 %s",
+                DB, DB
+            )
+        elif mode & stat.S_IRGRP:  # Group-readable
+            log.info(
+                "Database file %s is group-readable. Consider: chmod 600 %s",
+                DB, DB
+            )
+_DDL: list[str] = [
+    """
+    CREATE TABLE IF NOT EXISTS warnings (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id       TEXT    NOT NULL,
+        guild_id      TEXT    NOT NULL,
+        reason        TEXT    NOT NULL,
+        moderator_id  TEXT    NOT NULL,
+        timestamp     DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS mod_actions (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id       TEXT    NOT NULL,
+        guild_id      TEXT    NOT NULL,
+        action        TEXT    NOT NULL,
+        reason        TEXT    NOT NULL,
+        moderator_id  TEXT    NOT NULL,
+        timestamp     DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS mod_notes (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        guild_id      TEXT    NOT NULL,
+        user_id       TEXT    NOT NULL,
+        note          TEXT    NOT NULL,
+        moderator_id  TEXT    NOT NULL,
+        timestamp     DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS automod_restricted_channels (
+        channel_id    TEXT    NOT NULL,
+        guild_id      TEXT    NOT NULL,
+        punishment    TEXT    NOT NULL DEFAULT 'kick',
+        mute_duration INTEGER,
+        dm_message    TEXT,
+        added_by      TEXT    NOT NULL,
+        timestamp     DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY   (channel_id, guild_id)
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS rules (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        rule_number   INTEGER NOT NULL,
+        rule_text     TEXT    NOT NULL,
+        guild_id      TEXT    NOT NULL,
+        added_by      TEXT    NOT NULL,
+        timestamp     DATETIME DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (rule_number, guild_id)
+    )
+    """,
+    # Covering indexes for fast queries
+    """
+    CREATE INDEX IF NOT EXISTS idx_warnings_user_guild_ts
+    ON warnings (user_id, guild_id, timestamp DESC)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_mod_actions_user_guild_ts
+    ON mod_actions (user_id, guild_id, timestamp DESC)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_mod_notes_user_guild_ts
+    ON mod_notes (user_id, guild_id, timestamp DESC)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_automod_channel_guild
+    ON automod_restricted_channels (channel_id, guild_id)
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS rule_allowed_roles (
+        guild_id      TEXT    NOT NULL,
+        role_id       INTEGER NOT NULL,
+        PRIMARY KEY   (guild_id, role_id)
+    )
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_rules_number_guild
+    ON rules (rule_number, guild_id)
+    """,
+]
+async def setup_db() -> aiosqlite.Connection:
+    """
+    Open persistent connection with performance pragmas and security checks.
+    """
+    # 10 second timeout prevents hangs
+    db = await aiosqlite.connect(DB, timeout=10.0)
+    # Enable WAL for concurrent read/write
+    await db.execute("PRAGMA journal_mode = WAL")
+    # Cache size: 64 KB
+    await db.execute("PRAGMA cache_size = -64")
+    await db.execute("PRAGMA foreign_keys = ON")
+    await db.commit()
+    for statement in _DDL:
+        await db.execute(statement)
+    await db.commit()
+    # Check file permissions after creation
+    _check_db_permissions()
+    log.info("Database ready: %s", DB)
+    return db
+async def close_db(db: aiosqlite.Connection) -> None:
+    """Flush pending writes and close connection gracefully."""
+    try:
+        await db.commit()
+        await db.close()
+        log.info("Database connection closed.")
+    except Exception as exc:
+        log.warning("Error closing database: %s", exc)
+async def log_mod_action(
+    db: aiosqlite.Connection,
+    user_id: str,
+    guild_id: str,
+    action: str,
+    reason: str,
+    moderator_id: str,
+) -> None:
+    """
+    Insert a row into mod_actions using the shared persistent connection.
+    All parameters use SQL placeholders - safe from injection.
+    """
+    await db.execute(
+        "INSERT INTO mod_actions (user_id, guild_id, action, reason, moderator_id)"
+        " VALUES (?, ?, ?, ?, ?)",
+        (user_id, guild_id, action, reason, moderator_id),
+    )
+    await db.commit()

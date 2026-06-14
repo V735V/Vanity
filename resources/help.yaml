@@ -1,0 +1,88 @@
+#Help Command - Edit this file to change the help menu
+color: 0xDCC6F7
+pages:
+  # Page 1 — Overview & General Commands
+  - title: "Vanity — Command Reference"
+    description: |
+      Welcome. Below you will find all available commands organised by category.
+      Use the buttons to navigate between pages.
+    fields:
+      - name: "Pages"
+        value: |
+          **1 · Overview & General** — You are here.
+          **2 · Moderation** — Staff-only moderation commands.
+          **3 · Administration** — AutoMod, Audit, Rules, Lockdown, and bot management.
+        inline: false
+      - name: "General Commands"
+        value: |
+          `/ping` — Check bot latency.
+          `/help` — Opens this command reference.
+        inline: false
+    footer: "Page 1 of 3"
+
+  # Page 2 — Moderation commands
+  - title: "Moderation Commands"
+    description: "Restricted to staff members."
+    fields:
+      - name: "Warnings & Notes"
+        value: |
+          `/warn` — Issue a warning to a member.
+          `/removewarning` — Remove a warning from a member.
+          `/history` — View a member's moderation record.
+          `/addnote` — Add a private staff note.
+          `/removenote` — Remove a staff note.
+        inline: false
+      - name: "Actions"
+        value: |
+          `/kick` — Kick a member from the server.
+          `/ban` — Permanently ban a member.
+          `/unban` — Lift a ban using user ID.
+          `/mute` — Timeout a member.
+          `/unmute` — Remove a timeout early.
+          `/welcome` — Re-send welcome message to a member.
+          `/rule` — Send a specific rule in chat.
+        inline: false
+      - name: "Purge"
+        value: |
+          `/purge` — Delete messages in a channel. Filter by member, bots, or channel.
+          `/purgespam` — Delete all messages from a member/bot within a timerange.
+        inline: false
+    footer: "Page 2 of 3"
+
+  # Page 3 — Administration & Owner commands
+  - title: "Administration & Owner Commands"
+    description: "Restricted to administrators and bot owner."
+    fields:
+      - name: "AutoMod (Admin)"
+        value: |
+          `/automod restrict` — Mark a channel as restricted.
+          `/automod unrestrict` — Remove channel restriction.
+          `/automod list` — View restricted channels.
+          `/automod setpunishment` — Update punishment settings.
+        inline: false
+      - name: "Audit (Admin)"
+        value: |
+          `/auditchannel` — Scan a single channel.
+          `/auditrole` — Inspect a role's permissions.
+        inline: false
+      - name: "Rules (Admin)"
+        value: |
+          `/addrule` — Add a new server rule.
+          `/editrule` — Edit an existing rule.
+          `/rule` — Send a specific rule in chat.
+          `/setrulerole` — Grant a role access to rule commands.
+          `/removerulerole` — Remove a role's access to rule commands.
+        inline: false
+      - name: "Lockdown (Admin)"
+        value: |
+          `/lockdown` — Lock a specific text or voice channel.
+          `/lockdownall` — Lock every channel in the server.
+          `/unlockdown` — Unlock a specific text or voice channel.
+          `/unlockdownall` — Unlock every channel in the server.
+        inline: false
+      - name: "Owner Commands"
+        value: |
+          `v!sync` — Sync slash commands globally.
+          `v!clear` — Clear all slash commands. (Bot restart required)
+        inline: false
+    footer: "Page 3 of 3"

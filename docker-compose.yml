@@ -1,0 +1,15 @@
+services:
+  discord-bot:
+    build: .
+    container_name: Vanity
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - bot_data:/app/data
+    # Uncomment below only during development (live code changes)
+    # volumes:
+    #   - .:/app
+
+volumes:
+  bot_data:

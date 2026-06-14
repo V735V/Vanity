@@ -1,0 +1,22 @@
+[project]
+name = "Vanity_Moderation_Bot"
+version = "0.1.0"
+description = "Vanity is a Discord moderation bot that provides a full suite of moderation tools."
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "aiohappyeyeballs==2.6.1",
+    "aiohttp==3.13.3",
+    "aiosignal==1.4.0",
+    "aiosqlite==0.22.1",
+    "attrs==25.4.0",
+    "discord-py==2.7.1",
+    "frozenlist==1.8.0",
+    "idna==3.11",
+    "multidict==6.7.1",
+    "propcache==0.4.1",
+    "python-dotenv==1.2.2",
+    "pyyaml==6.0.3",
+    "typing-extensions==4.15.0",
+    "yarl==1.23.0",
+]

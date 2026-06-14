@@ -1,0 +1,28 @@
+# Moderation Settings - Edit freely!
+
+# Number of warnings before actions menu appears
+warning_action_limit: 3
+
+# Maximum rows shown in history command
+history_row_limit: 15
+
+# Maximum characters per field in embeds
+field_value_limit: 1024
+
+# Embed Colors (hex format)
+colors:
+  # Moderation Actions (Warning / Punishment)
+  warn: 0xFFA500      # Orange - caution
+  kick: 0xFF0000      # Red - punishment
+  ban: 0xFF0000       # Red - punishment
+  mute: 0xFFA500      # Orange - temporary caution
+  purge: 0xFF0000     # Red - deletion
+  
+  # Reversal Actions (Positive)
+  unban: 0x2ECC71     # Green - reinstated
+  unmute: 0x2ECC71    # Green - restored
+  remove: 0x2ECC71    # Green - resolved
+  
+  # Informational (Bot's Own Color)
+  note: 0xDCC6F7      # Signature purple
+  history: 0xDCC6F7   # Signature purple

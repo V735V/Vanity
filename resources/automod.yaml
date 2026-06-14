@@ -1,0 +1,88 @@
+# AutoMod Configuration
+
+# Available punishment types
+punishment_options:
+  - name: "Kick"
+    value: "kick"
+  - name: "Ban"
+    value: "ban"
+  - name: "Mute"
+    value: "mute"
+
+# Mute duration options (in seconds)
+mute_duration_options:
+  - name: "5 minutes"
+    seconds: 300
+  - name: "10 minutes"
+    seconds: 600
+  - name: "30 minutes"
+    seconds: 1800
+  - name: "1 hour"
+    seconds: 3600
+  - name: "6 hours"
+    seconds: 21600
+  - name: "12 hours"
+    seconds: 43200
+  - name: "1 day"
+    seconds: 86400
+  - name: "1 week"
+    seconds: 604800
+
+# Embed colors (hex format)
+colors:
+  automod: 0xF7C6C6
+  success: 0xC6F7D9
+
+# Default DM message template when no custom message is set
+# Available variables: {server_name}, {channel_name}
+default_dm_message: "Your message in **{server_name}** was removed because #{channel_name} is a read-only channel."
+
+# DM message titles and footers for each punishment type
+punishment_dm:
+  kick:
+    title: "You Have Been Kicked"
+    footer: "You may rejoin the server but please follow the rules."
+  ban:
+    title: "You Have Been Banned"
+    footer: "If you think this was a mistake, please submit an appeal."
+  mute:
+    title: "You Have Been Muted"
+    footer: "Please follow the rules to avoid further action."
+
+# Log embed titles
+log_titles:
+  channel_restricted: "Channel Restricted"
+  channel_updated: "Channel Updated"
+  channel_unrestricted: "Channel Unrestricted"
+  automod_action: "Automod Action"
+
+# Modal placeholder texts
+modal:
+  title_restrict: "Restrict: #{channel_name}"
+  title_update: "Update: #{channel_name}"
+  punishment_label: "Punishment"
+  punishment_placeholder: "kick  |  ban  |  mute"
+  mute_duration_label: "Mute duration in seconds (only if mute)"
+  mute_duration_placeholder: "e.g. 3600 for 1 hour — leave blank if kick or ban"
+  dm_message_label: "DM message to send the member"
+  dm_message_placeholder: "e.g. You sent a message in a read-only channel and have been kicked."
+
+# Response messages
+responses:
+  already_restricted: "{channel} is already restricted. Use `/automod setpunishment` to update its config."
+  not_restricted: "{channel} is not currently restricted."
+  unrestricted_success: "{channel} has been unrestricted."
+  restricted_success: "{channel} has been restricted."
+  updated_success: "{channel} has been updated."
+  invalid_punishment: "Invalid punishment. Please enter `kick`, `ban`, or `mute`."
+  missing_mute_duration: "You must provide a mute duration in seconds when punishment is `mute`."
+  invalid_mute_duration: "Mute duration must be a positive integer (seconds)."
+  no_channels: "No channels are currently restricted."
+  permission_denied: "You need Administrator permission to manage automod."
+  rate_limited: "Please wait {seconds} seconds before using this command again."
+
+# Error messages
+errors:
+  delete_failed: "Could not delete message in restricted channel: {error}"
+  punishment_failed: "Missing permissions to {punishment} {member}"
+  log_send_failed: "Failed to send automod log embed: {error}"

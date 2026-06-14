@@ -1,0 +1,109 @@
+# Audit Permission Definitions
+# Edit this file to add, remove, or change permission severities
+# Severity options: critical, high, medium, low
+
+severity_order:
+  - critical
+  - high
+  - medium
+  - low
+
+severity_labels:
+  critical: "Critical"
+  high: "High"
+  medium: "Medium"
+  low: "Low"
+
+# Permission registry - define what to look for and how severe it is
+permissions:
+  administrator:
+    severity: critical
+    description: "Grants full server control. Should only be on trusted owner/admin roles."
+  
+  manage_guild:
+    severity: critical
+    description: "Allows changing core server settings like name, icon, and region."
+  
+  manage_roles:
+    severity: critical
+    description: "Can create, delete, or edit roles — potential for privilege escalation."
+  
+  manage_channels:
+    severity: critical
+    description: "Can create, edit, and delete channels."
+  
+  manage_webhooks:
+    severity: critical
+    description: "Webhooks can impersonate users and bypass normal permissions."
+  
+  kick_members:
+    severity: high
+    description: "Can remove any member from the server."
+  
+  ban_members:
+    severity: high
+    description: "Can permanently ban any member from the server."
+  
+  moderate_members:
+    severity: high
+    description: "Can timeout any member from the server."
+  
+  manage_messages:
+    severity: high
+    description: "Can delete or pin any message in the channel."
+  
+  mention_everyone:
+    severity: high
+    description: "Can ping @everyone and @here — potential for mass disruption."
+  
+  view_audit_log:
+    severity: medium
+    description: "Can see all moderation actions and who performed them."
+  
+  manage_nicknames:
+    severity: medium
+    description: "Can change other members' display names."
+  
+  move_members:
+    severity: medium
+    description: "Can move members between voice channels."
+  
+  mute_members:
+    severity: medium
+    description: "Can mute members in voice channels."
+  
+  deafen_members:
+    severity: medium
+    description: "Can deafen members in voice channels."
+  
+  send_tts_messages:
+    severity: medium
+    description: "Text-to-speech can be disruptive in active channels."
+  
+  use_external_emojis:
+    severity: low
+    description: "Generally safe — review against server rules."
+  
+  create_instant_invite:
+    severity: low
+    description: "Can create invite links to the server."
+
+# Messages and text
+messages:
+  title_full_audit: "Server Permission Audit"
+  title_channel_audit: "Channel Audit"
+  title_role_audit: "Role Audit"
+  
+  all_clear: "No dangerous permissions were found."
+  
+  severity_guide: |
+    Critical — Immediate action required
+    High — Should be reviewed and likely removed
+    Medium — Review based on server needs
+    Low — Minor concern
+  
+  progress_message: "Scanning server permissions... this may take a moment for large servers."
+  
+  rate_limit_message: "Audit commands are rate limited. Try again in {seconds} seconds."
+  
+  permission_denied: "You need Administrator permission to run this command."

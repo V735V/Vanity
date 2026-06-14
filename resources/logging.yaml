@@ -1,0 +1,24 @@
+# Event log presentation
+colors:
+  message: 0xDCC6F7
+  member_join: 0x57F287
+  member_leave: 0xED4245
+  member_update: 0xFEE75C
+  moderation: 0xED4245
+  channel: 0x5865F2
+  role: 0xEB459E
+
+titles:
+  message_deleted: "Message Deleted"
+  message_edited: "Message Edited"
+  member_joined: "Member Joined"
+  member_left: "Member Left"
+  member_updated: "Member Updated"
+  member_banned: "Member Banned"
+  member_unbanned: "Member Unbanned"
+  channel_created: "Channel Created"
+  channel_deleted: "Channel Deleted"
+  channel_updated: "Channel Updated"
+  role_created: "Role Created"
+  role_deleted: "Role Deleted"
+  role_updated: "Role Updated"

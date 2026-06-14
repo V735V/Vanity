@@ -5,7 +5,7 @@ import aiosqlite
 import discord
 import yaml
 
-from config import MOD_LOG_CHANNEL_ID
+from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
 
@@ -150,9 +150,13 @@ async def send_dm(
         pass
 
 
-async def send_log(client: discord.Client, embed: discord.Embed) -> None:
+async def send_log(
+    client: discord.Client,
+    embed: discord.Embed,
+    guild_id: int,
+) -> None:
     """Send an embed to the mod log channel."""
-    channel = client.get_channel(MOD_LOG_CHANNEL_ID)
+    channel = client.get_channel(get_mod_log_channel_id(guild_id))
     if channel:
         try:
             await channel.send(embed=embed)

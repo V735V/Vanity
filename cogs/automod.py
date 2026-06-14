@@ -11,7 +11,7 @@ import yaml
 from discord import app_commands
 from discord.ext import commands
 
-from config import MOD_LOG_CHANNEL_ID
+from utils.server_settings import get_mod_log_channel_id
 from utils.db import log_mod_action
 
 log = logging.getLogger(__name__)
@@ -245,7 +245,9 @@ class RestrictModal(discord.ui.Modal):
         }
         _cache.set(self.channel.id, interaction.guild_id, data)
 
-        log_channel = interaction.client.get_channel(MOD_LOG_CHANNEL_ID)
+        log_channel = interaction.client.get_channel(
+            get_mod_log_channel_id(interaction.guild_id)
+        )
         if log_channel:
             action_label = TITLE_UPDATED if self.update else TITLE_RESTRICTED
             embed = discord.Embed(
@@ -381,7 +383,7 @@ class Automod(commands.Cog):
             punishment.title(), reason, str(self.bot.user.id),
         )
 
-        log_channel = self.bot.get_channel(MOD_LOG_CHANNEL_ID)
+        log_channel = self.bot.get_channel(get_mod_log_channel_id(guild.id))
         if log_channel:
             embed = discord.Embed(
                 title=f"{TITLE_AUTOMOD_ACTION} — {punishment.title()}",
@@ -436,7 +438,9 @@ class Automod(commands.Cog):
         await self.db.commit()
         _cache.remove(channel.id, interaction.guild_id)
 
-        log_channel = self.bot.get_channel(MOD_LOG_CHANNEL_ID)
+        log_channel = self.bot.get_channel(
+            get_mod_log_channel_id(interaction.guild_id)
+        )
         if log_channel:
             embed = discord.Embed(title=TITLE_UNRESTRICTED, color=COLOUR_OK, timestamp=discord.utils.utcnow())
             embed.add_field(name="Channel", value=channel.mention, inline=False)

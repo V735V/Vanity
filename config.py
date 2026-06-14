@@ -3,6 +3,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# Global fallbacks for servers without database-backed /setup overrides.
+
 # Google Form
 GOOGLE_FORM_LINK = os.getenv("GOOGLE_FORM_LINK", "")
 

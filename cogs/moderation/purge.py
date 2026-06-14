@@ -91,7 +91,7 @@ class ModerationPurge(commands.Cog):
             log_embed.add_field(name="Filtered to", value=member.mention, inline=True)
         if include_bots:
             log_embed.add_field(name="Bots Included", value="Yes", inline=True)
-        await shared.send_log(self.bot, log_embed)
+        await shared.send_log(self.bot, log_embed, interaction.guild_id)
 
         target = f"from {member.mention} " if member else ""
         bot_note = " (including bot messages)" if include_bots else ""

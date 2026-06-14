@@ -92,6 +92,17 @@ _DDL: list[str] = [
         created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
     )
     """,
+    """
+    CREATE TABLE IF NOT EXISTS server_settings (
+        guild_id              TEXT PRIMARY KEY,
+        mod_log_channel_id    TEXT,
+        event_log_channel_id  TEXT,
+        rules_channel_id      TEXT,
+        google_form_link      TEXT,
+        updated_by            TEXT NOT NULL,
+        updated_at            DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+    """,
     # Covering indexes for fast queries
     """
     CREATE INDEX IF NOT EXISTS idx_warnings_user_guild_ts

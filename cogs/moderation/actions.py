@@ -79,10 +79,18 @@ class ModerationActions(commands.Cog):
             "Please follow the server rules to avoid further action.",
             None
         ))
-        await shared.send_log(self.bot, shared.log_embed(
-            "Warning Issued", shared.COLOUR_WARN, member, reason, interaction.user,
-            [("Total Warnings", str(total))],
-        ))
+        await shared.send_log(
+            self.bot,
+            shared.log_embed(
+                "Warning Issued",
+                shared.COLOUR_WARN,
+                member,
+                reason,
+                interaction.user,
+                [("Total Warnings", str(total))],
+            ),
+            interaction.guild_id,
+        )
         await interaction.response.send_message(
             f"{member.mention} has been warned. Total warnings: **{total}**",
             ephemeral=True,
@@ -129,10 +137,18 @@ class ModerationActions(commands.Cog):
             return
         
         await shared.log_mod_action(self.db, uid, gid, "Kick", reason, mod_id)
-        await shared.send_log(self.bot, shared.log_embed(
-            "Member Kicked", shared.COLOUR_KICK, member, reason, interaction.user,
-            [("Total Warnings", str(total))],
-        ))
+        await shared.send_log(
+            self.bot,
+            shared.log_embed(
+                "Member Kicked",
+                shared.COLOUR_KICK,
+                member,
+                reason,
+                interaction.user,
+                [("Total Warnings", str(total))],
+            ),
+            interaction.guild_id,
+        )
         await interaction.response.send_message(
             f"{member.mention} has been kicked.", ephemeral=True
         )
@@ -167,7 +183,7 @@ class ModerationActions(commands.Cog):
             interaction.guild.name, reason,
             "If you think this was a mistake, submit an appeal.",
             None
-        ), view=views.AppealView())
+        ), view=views.appeal_view(interaction.guild_id))
         
         try:
             await member.ban(reason=reason)
@@ -188,10 +204,18 @@ class ModerationActions(commands.Cog):
             return
         
         await shared.log_mod_action(self.db, uid, gid, "Ban", reason, mod_id)
-        await shared.send_log(self.bot, shared.log_embed(
-            "Member Banned", shared.COLOUR_BAN, member, reason, interaction.user,
-            [("Total Warnings", str(total))],
-        ))
+        await shared.send_log(
+            self.bot,
+            shared.log_embed(
+                "Member Banned",
+                shared.COLOUR_BAN,
+                member,
+                reason,
+                interaction.user,
+                [("Total Warnings", str(total))],
+            ),
+            interaction.guild_id,
+        )
         await interaction.response.send_message(
             f"{member.mention} has been banned.", ephemeral=True
         )
@@ -254,7 +278,7 @@ class ModerationActions(commands.Cog):
         log_embed.add_field(name="User", value=f"{user} ({user.id})", inline=False)
         log_embed.add_field(name="Reason", value=reason, inline=False)
         log_embed.add_field(name="Moderator", value=interaction.user.mention, inline=False)
-        await shared.send_log(self.bot, log_embed)
+        await shared.send_log(self.bot, log_embed, interaction.guild_id)
         await interaction.response.send_message(
             f"**{user}** has been unbanned.", ephemeral=True
         )
@@ -307,10 +331,18 @@ class ModerationActions(commands.Cog):
             [("Duration", duration.name)],
         ))
         await shared.log_mod_action(self.db, uid, gid, f"Mute ({duration.name})", reason, mod_id)
-        await shared.send_log(self.bot, shared.log_embed(
-            "Member Muted", shared.COLOUR_MUTE, member, reason, interaction.user,
-            [("Duration", duration.name)],
-        ))
+        await shared.send_log(
+            self.bot,
+            shared.log_embed(
+                "Member Muted",
+                shared.COLOUR_MUTE,
+                member,
+                reason,
+                interaction.user,
+                [("Duration", duration.name)],
+            ),
+            interaction.guild_id,
+        )
         await interaction.response.send_message(
             f"{member.mention} has been muted for **{duration.name}**. Reason: {reason}",
             ephemeral=True,
@@ -363,9 +395,17 @@ class ModerationActions(commands.Cog):
         await shared.log_mod_action(
             self.db, str(member.id), str(interaction.guild_id), "Unmute", reason, str(interaction.user.id)
         )
-        await shared.send_log(self.bot, shared.log_embed(
-            "Member Unmuted", shared.COLOUR_UNMUTE, member, reason, interaction.user
-        ))
+        await shared.send_log(
+            self.bot,
+            shared.log_embed(
+                "Member Unmuted",
+                shared.COLOUR_UNMUTE,
+                member,
+                reason,
+                interaction.user,
+            ),
+            interaction.guild_id,
+        )
         await interaction.response.send_message(
             f"{member.mention}'s mute has been removed.", ephemeral=True
         )

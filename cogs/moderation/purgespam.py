@@ -5,7 +5,6 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 from . import shared
-from config import MOD_LOG_CHANNEL_ID
 
 log = logging.getLogger(__name__)
 
@@ -84,7 +83,7 @@ class ModerationPurgeSpam(commands.Cog):
         log_embed.add_field(name="Member", value=member.mention, inline=False)
         log_embed.add_field(name="Messages Deleted", value=str(total_deleted), inline=True)
 
-        await shared.send_log(self.bot, log_embed)
+        await shared.send_log(self.bot, log_embed, interaction.guild_id)
 
         await interaction.followup.send(
             f"Deleted {total_deleted} message(s) from {member.mention} across {len(channels_affected)} channel(s).",

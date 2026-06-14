@@ -12,7 +12,7 @@ import yaml
 from discord import app_commands
 from discord.ext import commands
 
-from config import MOD_LOG_CHANNEL_ID
+from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
 
@@ -299,9 +299,9 @@ class Audit(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
-    async def _post_log(self, embed: discord.Embed) -> None:
+    async def _post_log(self, guild_id: int, embed: discord.Embed) -> None:
         """Send embed to mod log channel."""
-        channel = self.bot.get_channel(MOD_LOG_CHANNEL_ID)
+        channel = self.bot.get_channel(get_mod_log_channel_id(guild_id))
         if channel:
             try:
                 await channel.send(embed=embed)
@@ -341,7 +341,7 @@ class Audit(commands.Cog):
             execution_time,
         )
 
-        await self._post_log(embed)
+        await self._post_log(interaction.guild_id, embed)
         await interaction.followup.send(
             _build_summary(findings, f"#{channel.name}"), ephemeral=True
         )
@@ -406,7 +406,7 @@ class Audit(commands.Cog):
             execution_time,
         )
 
-        await self._post_log(embed)
+        await self._post_log(interaction.guild_id, embed)
         await interaction.followup.send(
             _build_summary(findings, f"role: {role.name}"), ephemeral=True
         )

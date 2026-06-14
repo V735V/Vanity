@@ -1,7 +1,7 @@
 import aiosqlite
 import discord
 
-from config import GOOGLE_FORM_LINK
+from utils.server_settings import get_google_form_link
 
 from . import shared
 
@@ -9,15 +9,20 @@ from . import shared
 class AppealView(discord.ui.View):
     """View with a button to submit a ban appeal."""
 
-    def __init__(self) -> None:
+    def __init__(self, url: str) -> None:
         super().__init__(timeout=None)
         self.add_item(
             discord.ui.Button(
                 label="Submit Ban Appeal",
                 style=discord.ButtonStyle.link,
-                url=GOOGLE_FORM_LINK,
+                url=url,
             )
         )
+
+
+def appeal_view(guild_id: int) -> AppealView | None:
+    url = get_google_form_link(guild_id)
+    return AppealView(url) if url else None
 
 
 class WarningActionView(discord.ui.View):
@@ -87,6 +92,7 @@ class WarningActionView(discord.ui.View):
                 interaction.user,
                 [("Total Warnings", str(total))],
             ),
+            interaction.guild_id,
         )
 
         self._disable_all()
@@ -141,6 +147,7 @@ class WarningActionView(discord.ui.View):
                 self.reason,
                 interaction.user,
             ),
+            interaction.guild_id,
         )
 
         self._disable_all()
@@ -170,7 +177,7 @@ class WarningActionView(discord.ui.View):
                 "If you think this was a mistake, submit an appeal.",
                 None,
             ),
-            view=AppealView(),
+            view=appeal_view(interaction.guild_id),
         )
 
         try:
@@ -193,6 +200,7 @@ class WarningActionView(discord.ui.View):
                 self.reason,
                 interaction.user,
             ),
+            interaction.guild_id,
         )
 
         self._disable_all()
@@ -267,6 +275,7 @@ class RemoveWarningSelect(discord.ui.Select):
                     ("Remaining Warnings", str(remaining)),
                 ],
             ),
+            interaction.guild_id,
         )
 
         await interaction.followup.send(
@@ -361,7 +370,7 @@ class RemoveNoteSelect(discord.ui.Select):
             name="Removed by", value=interaction.user.mention, inline=False
         )
         log_embed.add_field(name="Remaining Notes", value=str(remaining), inline=False)
-        await shared.send_log(interaction.client, log_embed)
+        await shared.send_log(interaction.client, log_embed, interaction.guild_id)
 
         await interaction.followup.send(
             f"Note removed from {self.member.mention}'s record. "

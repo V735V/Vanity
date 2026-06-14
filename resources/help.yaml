@@ -11,7 +11,7 @@ pages:
         value: |
           **1 · Overview & General** — You are here.
           **2 · Moderation** — Staff-only moderation commands.
-          **3 · Administration** — AutoMod, Audit, Rules, Sticky Messages, Lockdown, and bot management.
+          **3 · Administration** — Setup, AutoMod, Audit, Rules, Sticky Messages, Lockdown, and bot management.
         inline: false
       - name: "General Commands"
         value: |
@@ -52,6 +52,12 @@ pages:
   - title: "Administration & Owner Commands"
     description: "Restricted to administrators and bot owner."
     fields:
+      - name: "Server Setup (Admin)"
+        value: |
+          `/setup` — Configure log channels, rules channel, and ban appeal form.
+          `/showsetup` — Show the current server configuration.
+          `/resetsetup` — Remove a server-specific setting override.
+        inline: false
       - name: "AutoMod (Admin)"
         value: |
           `/automod restrict` — Mark a channel as restricted.

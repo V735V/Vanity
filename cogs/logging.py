@@ -7,7 +7,7 @@ import discord
 import yaml
 from discord.ext import commands
 
-from config import EVENT_LOG_CHANNEL_ID
+from utils.server_settings import get_event_log_channel_id
 
 log = logging.getLogger(__name__)
 
@@ -68,9 +68,10 @@ class EventLogging(commands.Cog):
         self.bot = bot
 
     async def _send(self, guild: discord.Guild, embed: discord.Embed) -> None:
-        if not EVENT_LOG_CHANNEL_ID:
+        channel_id = get_event_log_channel_id(guild.id)
+        if not channel_id:
             return
-        channel = guild.get_channel(EVENT_LOG_CHANNEL_ID)
+        channel = guild.get_channel(channel_id)
         if not isinstance(channel, discord.TextChannel):
             return
         try:
@@ -87,9 +88,12 @@ class EventLogging(commands.Cog):
 
     @commands.Cog.listener()
     async def on_message_delete(self, message: discord.Message) -> None:
+        event_log_channel_id = (
+            get_event_log_channel_id(message.guild.id) if message.guild else 0
+        )
         if (
             not message.guild
-            or message.channel.id == EVENT_LOG_CHANNEL_ID
+            or message.channel.id == event_log_channel_id
             or _is_sticky_message(message)
         ):
             return
@@ -114,9 +118,12 @@ class EventLogging(commands.Cog):
         before: discord.Message,
         after: discord.Message,
     ) -> None:
+        event_log_channel_id = (
+            get_event_log_channel_id(after.guild.id) if after.guild else 0
+        )
         if (
             not after.guild
-            or after.channel.id == EVENT_LOG_CHANNEL_ID
+            or after.channel.id == event_log_channel_id
             or before.content == after.content
         ):
             return

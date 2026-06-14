@@ -221,7 +221,7 @@ class ModerationRecords(commands.Cog):
         log_embed.add_field(
             name="Added by", value=interaction.user.mention, inline=False
         )
-        await shared.send_log(self.bot, log_embed)
+        await shared.send_log(self.bot, log_embed, interaction.guild_id)
         await interaction.response.send_message(
             f"Note added to {member.mention}'s record.", ephemeral=True
         )

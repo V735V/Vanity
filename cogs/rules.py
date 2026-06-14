@@ -5,7 +5,7 @@ from discord import app_commands
 from discord.ext import commands
 import aiosqlite
 
-from config import RULES_CHANNEL_ID
+from utils.server_settings import get_rules_channel_id
 
 async def get_allowed_roles(db: aiosqlite.Connection, guild_id: str) -> set[int]:
     async with db.execute(
@@ -55,9 +55,10 @@ class Rules(commands.Cog):
             description=f"{row[0]}. {row[1]}",
             color=discord.Color(0xDCC6F7),
         )
-        if RULES_CHANNEL_ID:
+        rules_channel_id = get_rules_channel_id(interaction.guild.id)
+        if rules_channel_id:
             embed.url = (
-                f"https://discord.com/channels/{interaction.guild.id}/{RULES_CHANNEL_ID}"
+                f"https://discord.com/channels/{interaction.guild.id}/{rules_channel_id}"
             )
         await interaction.response.send_message(embed=embed)
 

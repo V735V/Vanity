@@ -1,0 +1,128 @@
+from __future__ import annotations
+
+import aiosqlite
+
+from config import (
+    EVENT_LOG_CHANNEL_ID,
+    GOOGLE_FORM_LINK,
+    MOD_LOG_CHANNEL_ID,
+    RULES_CHANNEL_ID,
+)
+
+SETTING_COLUMNS = {
+    "mod_log_channel_id",
+    "event_log_channel_id",
+    "rules_channel_id",
+    "google_form_link",
+}
+
+_cache: dict[int, dict[str, str | None]] = {}
+
+
+async def load_server_settings(db: aiosqlite.Connection) -> None:
+    async with db.execute(
+        """
+        SELECT guild_id, mod_log_channel_id, event_log_channel_id,
+               rules_channel_id, google_form_link
+        FROM server_settings
+        """
+    ) as cursor:
+        rows = await cursor.fetchall()
+
+    _cache.clear()
+    for guild_id, mod_log, event_log, rules, appeal in rows:
+        _cache[int(guild_id)] = {
+            "mod_log_channel_id": mod_log,
+            "event_log_channel_id": event_log,
+            "rules_channel_id": rules,
+            "google_form_link": appeal,
+        }
+
+
+async def set_server_settings(
+    db: aiosqlite.Connection,
+    guild_id: int,
+    settings: dict[str, str],
+    updated_by: int,
+) -> None:
+    if not settings or not set(settings).issubset(SETTING_COLUMNS):
+        raise ValueError("Unknown or missing server settings.")
+
+    columns = list(settings)
+    insert_columns = ", ".join(["guild_id", *columns, "updated_by"])
+    placeholders = ", ".join("?" for _ in range(len(columns) + 2))
+    updates = ", ".join(f"{column} = excluded.{column}" for column in columns)
+    await db.execute(
+        f"""
+        INSERT INTO server_settings ({insert_columns})
+        VALUES ({placeholders})
+        ON CONFLICT (guild_id) DO UPDATE SET
+            {updates},
+            updated_by = excluded.updated_by,
+            updated_at = CURRENT_TIMESTAMP
+        """,
+        (str(guild_id), *(settings[column] for column in columns), str(updated_by)),
+    )
+    await db.commit()
+    _cache.setdefault(guild_id, {}).update(settings)
+
+
+async def reset_server_setting(
+    db: aiosqlite.Connection,
+    guild_id: int,
+    setting: str | None,
+    updated_by: int,
+) -> None:
+    if setting is None:
+        await db.execute(
+            "DELETE FROM server_settings WHERE guild_id = ?",
+            (str(guild_id),),
+        )
+        await db.commit()
+        _cache.pop(guild_id, None)
+        return
+
+    if setting not in SETTING_COLUMNS:
+        raise ValueError(f"Unknown server setting: {setting}")
+
+    await db.execute(
+        f"""
+        UPDATE server_settings
+        SET {setting} = NULL, updated_by = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE guild_id = ?
+        """,
+        (str(updated_by), str(guild_id)),
+    )
+    await db.commit()
+    if guild_id in _cache:
+        _cache[guild_id][setting] = None
+
+
+def get_server_overrides(guild_id: int) -> dict[str, str | None]:
+    return dict(_cache.get(guild_id, {}))
+
+
+def _channel_id(guild_id: int, setting: str, fallback: int) -> int:
+    value = _cache.get(guild_id, {}).get(setting)
+    return int(value) if value else fallback
+
+
+def get_mod_log_channel_id(guild_id: int) -> int:
+    return _channel_id(guild_id, "mod_log_channel_id", MOD_LOG_CHANNEL_ID)
+
+
+def get_event_log_channel_id(guild_id: int) -> int:
+    overrides = _cache.get(guild_id, {})
+    if overrides.get("event_log_channel_id"):
+        return int(overrides["event_log_channel_id"])
+    if overrides.get("mod_log_channel_id"):
+        return int(overrides["mod_log_channel_id"])
+    return EVENT_LOG_CHANNEL_ID
+
+
+def get_rules_channel_id(guild_id: int) -> int:
+    return _channel_id(guild_id, "rules_channel_id", RULES_CHANNEL_ID)
+
+
+def get_google_form_link(guild_id: int) -> str:
+    return _cache.get(guild_id, {}).get("google_form_link") or GOOGLE_FORM_LINK

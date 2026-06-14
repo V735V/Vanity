@@ -17,6 +17,7 @@ Server lockdown       | lock individual channels or the entire server with optio
 Sticky messages       | keep a configured message at the bottom of selected channels.
 Spam purge            | delete all messages from a member or bot across the server within a selected time range.
 Server-configurable   | welcome messages, sticky messages, and rules can be managed from Discord without code changes.
+In-server setup       | administrators can configure channels and the ban appeal form with slash commands.
 
 # Requirements
 
@@ -42,12 +43,11 @@ The bot requires the following Discord permissions:
 
 # Environment Variables
 
-A `.env.example` file is included in the project with all required variables.
-Duplicate it, rename the copy to `.env`, and replace the
-dummy values with your real ones.
+A `.env.example` file is included in the project. Duplicate it, rename the copy
+to `.env`, and set `DISCORD_TOKEN`.
 
-Set `EVENT_LOG_CHANNEL_ID` to the channel where server events should be posted.
-If it is omitted, Vanity uses `MOD_LOG_CHANNEL_ID`.
+The other `.env` values are optional global fallbacks. Server administrators can
+override them per server with `/setup`.
 
 # Commands
 
@@ -142,6 +142,14 @@ Command                                       | Description
 `/removesticky <channel>`                     | Remove a channel's sticky message.
 `/stickylist`                                 | List active sticky messages in the server.
 
+## Server Setup
+
+Command                                       | Description
+---                                           | ---
+`/setup`                                      | Configure log channels, rules channel, and ban appeal form.
+`/showsetup`                                  | Show effective settings and server overrides.
+`/resetsetup <setting>`                       | Remove a server-specific setting override.
+
 # YAML Configuration
 
 Several feature-specific messages, colors, and settings live in the `resources/` directory.
@@ -172,6 +180,7 @@ rules                         | Stores server rules with rule number, text, and 
 rule_allowed_roles            | Stores roles that are permitted to use rule commands.
 welcome_messages              | Stores one welcome message template per server.
 sticky_messages               | Stores one sticky message configuration per channel.
+server_settings               | Stores per-server channel and ban appeal settings.
 
 The database runs in WAL mode for concurrent read/write performance, with covering indexes on all (user_id, guild_id, timestamp) query patterns.
 
@@ -187,7 +196,7 @@ Banned members receive a DM with a button linking to a Google Form. Submissions 
 4. Add the provided Apps Script via Extensions → Apps Script.
 5. Paste your webhook URL into the `DISCORD_WEBHOOK_URL` constant in the script.
 6. Set up an `onFormSubmit` trigger in Apps Script.
-7. Set `GOOGLE_FORM_LINK` in your `.env` to the form's URL.
+7. Set the form URL with `/setup`, or use `GOOGLE_FORM_LINK` as a global fallback.
 
 # Troubleshooting
 

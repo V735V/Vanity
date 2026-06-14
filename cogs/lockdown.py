@@ -4,7 +4,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 import aiosqlite
-from config import MOD_LOG_CHANNEL_ID
+from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
 
@@ -75,7 +75,7 @@ async def send_mod_log(
     unaffected_role: discord.Role | None,
     custom_message: str | None,
 ) -> None:
-    log_channel = bot.get_channel(MOD_LOG_CHANNEL_ID)
+    log_channel = bot.get_channel(get_mod_log_channel_id(moderator.guild.id))
     if not log_channel:
         return
 

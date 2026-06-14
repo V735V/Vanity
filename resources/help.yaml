@@ -29,6 +29,9 @@ pages:
           `/warn` — Issue a warning to a member.
           `/removewarning` — Remove a warning from a member.
           `/history` — View a member's moderation record.
+          `/case` - View a numbered moderation case.
+          `/editcase` - Edit case details and status.
+          `/deletecase` - Soft delete a case while preserving its audit trail.
           `/addnote` — Add a private staff note.
           `/removenote` — Remove a staff note.
         inline: false

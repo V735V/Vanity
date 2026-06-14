@@ -5,6 +5,7 @@ import aiosqlite
 import discord
 import yaml
 
+from utils.cases import create_case
 from utils.colors import SIGNATURE_COLOR, SIGNATURE_COLOR_VALUE
 from utils.server_settings import get_mod_log_channel_id
 
@@ -98,6 +99,34 @@ async def log_mod_action(
     await db.commit()
 
 
+async def create_mod_case(
+    db: aiosqlite.Connection,
+    *,
+    guild_id: int,
+    user_id: int,
+    action: str,
+    reason: str,
+    moderator_id: int,
+    evidence: str | None = None,
+    notes: str | None = None,
+    expires_at: str | None = None,
+    appeal_status: str = "not_applicable",
+) -> int:
+    """Create a numbered moderation case for a completed action."""
+    return await create_case(
+        db,
+        guild_id=guild_id,
+        user_id=user_id,
+        action=action,
+        reason=reason,
+        moderator_id=moderator_id,
+        evidence=evidence,
+        notes=notes,
+        expires_at=expires_at,
+        appeal_status=appeal_status,
+    )
+
+
 def dm_embed(
     title: str,
     colour: discord.Color,
@@ -124,12 +153,15 @@ def log_embed(
     reason: str,
     moderator: discord.Member,
     extra_fields: list[tuple[str, str]] | None = None,
+    case_number: int | None = None,
 ) -> discord.Embed:
     """Create an embed for logging a moderation action to mod log channel."""
     embed = discord.Embed(title=title, color=colour, timestamp=discord.utils.utcnow())
     embed.add_field(name="User", value=f"{member.mention} ({member.id})", inline=False)
     embed.add_field(name="Reason", value=reason, inline=False)
     embed.add_field(name="Moderator", value=moderator.mention, inline=False)
+    if case_number is not None:
+        embed.add_field(name="Case", value=f"`#{case_number}`", inline=False)
     if extra_fields:
         for name, value in extra_fields:
             embed.add_field(name=name, value=value, inline=False)

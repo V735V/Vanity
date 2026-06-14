@@ -52,6 +52,27 @@ _DDL: list[str] = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS moderation_cases (
+        id             INTEGER PRIMARY KEY AUTOINCREMENT,
+        case_number    INTEGER NOT NULL,
+        guild_id       TEXT    NOT NULL,
+        user_id        TEXT    NOT NULL,
+        action         TEXT    NOT NULL,
+        reason         TEXT    NOT NULL,
+        moderator_id   TEXT    NOT NULL,
+        evidence       TEXT,
+        notes          TEXT,
+        expires_at     DATETIME,
+        appeal_status  TEXT    NOT NULL DEFAULT 'not_applicable',
+        status         TEXT    NOT NULL DEFAULT 'open',
+        created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP,
+        deleted_by     TEXT,
+        deleted_at     DATETIME,
+        UNIQUE (guild_id, case_number)
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS automod_restricted_channels (
         channel_id    TEXT    NOT NULL,
         guild_id      TEXT    NOT NULL,
@@ -120,6 +141,10 @@ _DDL: list[str] = [
     """
     CREATE INDEX IF NOT EXISTS idx_mod_notes_user_guild_ts
     ON mod_notes (user_id, guild_id, timestamp DESC)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_moderation_cases_guild_user_created
+    ON moderation_cases (guild_id, user_id, created_at DESC)
     """,
     """
     CREATE INDEX IF NOT EXISTS idx_automod_channel_guild

@@ -57,6 +57,17 @@ class ModerationRecords(commands.Cog):
         ) as cur:
             notes = await cur.fetchall()
 
+        async with self.db.execute(
+            """
+            SELECT case_number, action, reason, status, created_at
+            FROM moderation_cases
+            WHERE user_id = ? AND guild_id = ? AND status != 'deleted'
+            ORDER BY case_number DESC
+            """,
+            (uid, gid),
+        ) as cur:
+            cases = await cur.fetchall()
+
         def _fmt_mod(mod_id: str) -> str:
             m = interaction.guild.get_member(int(mod_id))
             return m.display_name if m else f"<{mod_id}>"
@@ -68,6 +79,27 @@ class ModerationRecords(commands.Cog):
         )
         embed.set_thumbnail(url=member.display_avatar.url)
         embed.set_footer(text=f"User ID: {member.id} · Mod-only view")
+
+        if cases:
+            lines = [
+                f"`#{case_number}` **{action}** [{status.title()}]\n"
+                f"  {reason}\n  Created {created_at[:10]}"
+                for case_number, action, reason, status, created_at in cases[
+                    : shared.HISTORY_ROW_LIMIT
+                ]
+            ]
+            suffix = (
+                f" (showing {shared.HISTORY_ROW_LIMIT} of {len(cases)})"
+                if len(cases) > shared.HISTORY_ROW_LIMIT
+                else ""
+            )
+            embed.add_field(
+                name=f"Cases ({len(cases)}){suffix}",
+                value=shared.truncate_field(lines),
+                inline=False,
+            )
+        else:
+            embed.add_field(name="Cases", value="No cases on record.", inline=False)
 
         # Warnings - renumbered sequentially
         if warnings:

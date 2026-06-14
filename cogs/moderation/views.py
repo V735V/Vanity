@@ -29,12 +29,17 @@ class WarningActionView(discord.ui.View):
     """View that appears when a user hits the warning limit, offering actions."""
 
     def __init__(
-        self, member: discord.Member, reason: str, db: aiosqlite.Connection
+        self,
+        member: discord.Member,
+        reason: str,
+        db: aiosqlite.Connection,
+        evidence: str | None = None,
     ) -> None:
         super().__init__(timeout=60)
         self.member = member
         self.reason = reason
         self.db = db
+        self.evidence = evidence
         self.message: discord.Message | None = None
 
     def _disable_all(self) -> None:
@@ -70,6 +75,15 @@ class WarningActionView(discord.ui.View):
         uid, gid = str(self.member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
         total = await shared.insert_warning(self.db, uid, gid, self.reason, mod_id)
+        case_number = await shared.create_mod_case(
+            self.db,
+            guild_id=interaction.guild_id,
+            user_id=self.member.id,
+            action="Warning",
+            reason=self.reason,
+            moderator_id=interaction.user.id,
+            evidence=self.evidence,
+        )
 
         await shared.send_dm(
             self.member,
@@ -91,6 +105,7 @@ class WarningActionView(discord.ui.View):
                 self.reason,
                 interaction.user,
                 [("Total Warnings", str(total))],
+                case_number,
             ),
             interaction.guild_id,
         )
@@ -99,7 +114,7 @@ class WarningActionView(discord.ui.View):
         await interaction.response.edit_message(
             content=(
                 f"{self.member.mention} has been warned again. "
-                f"Total warnings: **{total}**"
+                f"Case `#{case_number}` created. Total warnings: **{total}**"
             ),
             view=self,
         )
@@ -113,8 +128,6 @@ class WarningActionView(discord.ui.View):
             return
 
         uid, gid = str(self.member.id), str(interaction.guild_id)
-        total = await shared.get_warning_count(self.db, uid, gid)
-
         await shared.send_dm(
             self.member,
             shared.dm_embed(
@@ -138,6 +151,15 @@ class WarningActionView(discord.ui.View):
         await shared.log_mod_action(
             self.db, uid, gid, "Kick", self.reason, str(interaction.user.id)
         )
+        case_number = await shared.create_mod_case(
+            self.db,
+            guild_id=interaction.guild_id,
+            user_id=self.member.id,
+            action="Kick",
+            reason=self.reason,
+            moderator_id=interaction.user.id,
+            evidence=self.evidence,
+        )
         await shared.send_log(
             interaction.client,
             shared.log_embed(
@@ -146,13 +168,14 @@ class WarningActionView(discord.ui.View):
                 self.member,
                 self.reason,
                 interaction.user,
+                case_number=case_number,
             ),
             interaction.guild_id,
         )
 
         self._disable_all()
         await interaction.response.edit_message(
-            content=f"{self.member.mention} has been kicked.",
+            content=f"{self.member.mention} has been kicked. Case `#{case_number}` created.",
             view=self,
         )
         self.stop()
@@ -165,8 +188,6 @@ class WarningActionView(discord.ui.View):
             return
 
         uid, gid = str(self.member.id), str(interaction.guild_id)
-        total = await shared.get_warning_count(self.db, uid, gid)
-
         await shared.send_dm(
             self.member,
             shared.dm_embed(
@@ -191,6 +212,16 @@ class WarningActionView(discord.ui.View):
         await shared.log_mod_action(
             self.db, uid, gid, "Ban", self.reason, str(interaction.user.id)
         )
+        case_number = await shared.create_mod_case(
+            self.db,
+            guild_id=interaction.guild_id,
+            user_id=self.member.id,
+            action="Ban",
+            reason=self.reason,
+            moderator_id=interaction.user.id,
+            evidence=self.evidence,
+            appeal_status="eligible",
+        )
         await shared.send_log(
             interaction.client,
             shared.log_embed(
@@ -199,13 +230,14 @@ class WarningActionView(discord.ui.View):
                 self.member,
                 self.reason,
                 interaction.user,
+                case_number=case_number,
             ),
             interaction.guild_id,
         )
 
         self._disable_all()
         await interaction.response.edit_message(
-            content=f"{self.member.mention} has been banned.",
+            content=f"{self.member.mention} has been banned. Case `#{case_number}` created.",
             view=self,
         )
         self.stop()

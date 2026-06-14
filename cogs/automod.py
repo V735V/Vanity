@@ -11,6 +11,7 @@ import yaml
 from discord import app_commands
 from discord.ext import commands
 
+from utils.cases import create_case
 from utils.colors import DANGER_COLOR_VALUE, SUCCESS_COLOR_VALUE
 from utils.server_settings import get_mod_log_channel_id
 from utils.db import log_mod_action
@@ -379,10 +380,36 @@ class Automod(commands.Cog):
 
             asyncio.create_task(_purge_all(member.id))
 
-        await log_mod_action(
-            self.db, str(member.id), str(guild.id),
-            punishment.title(), reason, str(self.bot.user.id),
-        )
+        case_number: int | None = None
+        if punishment_applied:
+            action = punishment.title()
+            expires_at = None
+            if punishment == "mute" and mute_duration:
+                expires_at = (
+                    discord.utils.utcnow() + timedelta(seconds=mute_duration)
+                ).isoformat()
+            await log_mod_action(
+                self.db,
+                str(member.id),
+                str(guild.id),
+                action,
+                reason,
+                str(self.bot.user.id),
+            )
+            case_number = await create_case(
+                self.db,
+                guild_id=guild.id,
+                user_id=member.id,
+                action=f"AutoMod {action}",
+                reason=reason,
+                moderator_id=self.bot.user.id,
+                evidence=(
+                    f"Channel: #{message.channel.name} ({message.channel.id})\n"
+                    f"Message: {message.content[:1500] or '[no text content]'}"
+                ),
+                expires_at=expires_at,
+                appeal_status="eligible" if punishment == "ban" else "not_applicable",
+            )
 
         log_channel = self.bot.get_channel(get_mod_log_channel_id(guild.id))
         if log_channel:
@@ -401,6 +428,8 @@ class Automod(commands.Cog):
                 inline=True,
             )
             embed.add_field(name="Message Content", value=message.content[:500] or "*[no text content]*", inline=False)
+            if case_number is not None:
+                embed.add_field(name="Case", value=f"`#{case_number}`", inline=False)
             if punishment in ("kick", "ban"):
                 embed.add_field(name="Server Purge", value="All messages from this member were deleted across every channel.", inline=False)
             embed.set_footer(text="Automod · Restricted Channel")

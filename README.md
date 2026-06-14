@@ -8,6 +8,7 @@ Moderation            | warn, kick, ban, unban, mute, unmute with DM notificatio
 Automod               | automatically punish members who post in restricted channels.
 Permission auditing   | scan server roles, channels, and bot integrations for security issues.
 Moderation records    | warning history, mod notes, and action logs per member.
+Moderation cases      | numbered cases with evidence, notes, expiration, appeal status, and an audit trail.
 Welcome DMs           | personalized server-specific message sent to every new member on join.
 Paginated help        | staff-only command reference built entirely from YAML.
 Ban appeal pipeline   | Google Form submissions forwarded to Discord via webhook.
@@ -70,6 +71,9 @@ Command                                       | Description
 `/removewarning <member>`                     | Select and remove a warning from a member's record via dropdown.
 `/addnote <member> <note>`                    | Add a private staff-only note to a member's record.
 `/removenote <member>`                        | Select and remove a note from a member's record via dropdown.
+`/case <case_number>`                         | View a numbered moderation case.
+`/editcase <case_number>`                     | Edit a case's reason, evidence, notes, appeal status, or status.
+`/deletecase <case_number> <reason>`          | Soft delete a case while preserving its audit trail.
 
 ## Automod
 
@@ -182,6 +186,7 @@ Table                         | Purpose
 warnings                      | One row per warning issued to a member.
 mod_actions                   | Logs every kick, ban, mute, unban, and unmute.
 mod_notes                     | Private staff-only notes per member.
+moderation_cases              | Numbered moderation cases with evidence, notes, status, and appeal details.
 automod_restricted_channels   | Persists restricted channel configs with punishment settings.
 rules                         | Stores server rules with rule number, text, and author.
 rule_allowed_roles            | Stores roles that are permitted to use rule commands.

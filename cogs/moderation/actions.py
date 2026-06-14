@@ -50,9 +50,17 @@ class ModerationActions(commands.Cog):
     @app_commands.default_permissions(moderate_members=True)
     @app_commands.checks.has_permissions(moderate_members=True)
     @app_commands.checks.cooldown(1, 5)
-    @app_commands.describe(member="The member to warn", reason="The reason for the warning")
+    @app_commands.describe(
+        member="The member to warn",
+        reason="The reason for the warning",
+        evidence="Optional evidence or context for the case",
+    )
     async def warn(
-        self, interaction: discord.Interaction, member: discord.Member, reason: str
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member,
+        reason: str,
+        evidence: str | None = None,
     ) -> None:
         if not await self._guard(interaction, member):
             return
@@ -62,7 +70,7 @@ class ModerationActions(commands.Cog):
         existing = await shared.get_warning_count(self.db, uid, gid)
         
         if existing >= shared.WARN_ACTION_LIMIT:
-            view = views.WarningActionView(member, reason, self.db)
+            view = views.WarningActionView(member, reason, self.db, evidence)
             await interaction.response.send_message(
                 f"{member.mention} already has **{existing}** warning(s). "
                 "What action would you like to take?",
@@ -73,6 +81,15 @@ class ModerationActions(commands.Cog):
             return
         
         total = await shared.insert_warning(self.db, uid, gid, reason, mod_id)
+        case_number = await shared.create_mod_case(
+            self.db,
+            guild_id=interaction.guild_id,
+            user_id=member.id,
+            action="Warning",
+            reason=reason,
+            moderator_id=interaction.user.id,
+            evidence=evidence,
+        )
         await shared.send_dm(member, shared.dm_embed(
             "You Have Been Warned", shared.COLOUR_WARN,
             interaction.guild.name, reason,
@@ -88,11 +105,13 @@ class ModerationActions(commands.Cog):
                 reason,
                 interaction.user,
                 [("Total Warnings", str(total))],
+                case_number,
             ),
             interaction.guild_id,
         )
         await interaction.response.send_message(
-            f"{member.mention} has been warned. Total warnings: **{total}**",
+            f"{member.mention} has been warned. Case `#{case_number}` created. "
+            f"Total warnings: **{total}**",
             ephemeral=True,
         )
 
@@ -110,9 +129,17 @@ class ModerationActions(commands.Cog):
     @app_commands.default_permissions(moderate_members=True)
     @app_commands.checks.has_permissions(moderate_members=True)
     @app_commands.checks.cooldown(1, 5)
-    @app_commands.describe(member="The member to kick", reason="The reason for the kick")
+    @app_commands.describe(
+        member="The member to kick",
+        reason="The reason for the kick",
+        evidence="Optional evidence or context for the case",
+    )
     async def kick(
-        self, interaction: discord.Interaction, member: discord.Member, reason: str
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member,
+        reason: str,
+        evidence: str | None = None,
     ) -> None:
         if not await self._guard(interaction, member):
             return
@@ -137,6 +164,15 @@ class ModerationActions(commands.Cog):
             return
         
         await shared.log_mod_action(self.db, uid, gid, "Kick", reason, mod_id)
+        case_number = await shared.create_mod_case(
+            self.db,
+            guild_id=interaction.guild_id,
+            user_id=member.id,
+            action="Kick",
+            reason=reason,
+            moderator_id=interaction.user.id,
+            evidence=evidence,
+        )
         await shared.send_log(
             self.bot,
             shared.log_embed(
@@ -146,11 +182,13 @@ class ModerationActions(commands.Cog):
                 reason,
                 interaction.user,
                 [("Total Warnings", str(total))],
+                case_number,
             ),
             interaction.guild_id,
         )
         await interaction.response.send_message(
-            f"{member.mention} has been kicked.", ephemeral=True
+            f"{member.mention} has been kicked. Case `#{case_number}` created.",
+            ephemeral=True,
         )
 
     @kick.error
@@ -167,9 +205,17 @@ class ModerationActions(commands.Cog):
     @app_commands.default_permissions(moderate_members=True)
     @app_commands.checks.has_permissions(moderate_members=True)
     @app_commands.checks.cooldown(1, 5)
-    @app_commands.describe(member="The member to ban", reason="The reason for the ban")
+    @app_commands.describe(
+        member="The member to ban",
+        reason="The reason for the ban",
+        evidence="Optional evidence or context for the case",
+    )
     async def ban(
-        self, interaction: discord.Interaction, member: discord.Member, reason: str
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member,
+        reason: str,
+        evidence: str | None = None,
     ) -> None:
         if not await self._guard(interaction, member):
             return
@@ -204,6 +250,16 @@ class ModerationActions(commands.Cog):
             return
         
         await shared.log_mod_action(self.db, uid, gid, "Ban", reason, mod_id)
+        case_number = await shared.create_mod_case(
+            self.db,
+            guild_id=interaction.guild_id,
+            user_id=member.id,
+            action="Ban",
+            reason=reason,
+            moderator_id=interaction.user.id,
+            evidence=evidence,
+            appeal_status="eligible",
+        )
         await shared.send_log(
             self.bot,
             shared.log_embed(
@@ -213,11 +269,13 @@ class ModerationActions(commands.Cog):
                 reason,
                 interaction.user,
                 [("Total Warnings", str(total))],
+                case_number,
             ),
             interaction.guild_id,
         )
         await interaction.response.send_message(
-            f"{member.mention} has been banned.", ephemeral=True
+            f"{member.mention} has been banned. Case `#{case_number}` created.",
+            ephemeral=True,
         )
 
     @ban.error
@@ -296,6 +354,7 @@ class ModerationActions(commands.Cog):
         member="The member to mute",
         duration="How long to mute them",
         reason="The reason for the mute",
+        evidence="Optional evidence or context for the case",
     )
     @app_commands.choices(duration=MUTE_DURATION_CHOICES)
     async def mute(
@@ -304,6 +363,7 @@ class ModerationActions(commands.Cog):
         member: discord.Member,
         duration: app_commands.Choice[int],
         reason: str,
+        evidence: str | None = None,
     ) -> None:
         if not await self._guard(interaction, member):
             return
@@ -311,8 +371,9 @@ class ModerationActions(commands.Cog):
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
         
+        expires_at = discord.utils.utcnow() + timedelta(seconds=duration.value)
         try:
-            await member.timeout(timedelta(seconds=duration.value), reason=reason)
+            await member.timeout(expires_at, reason=reason)
         except discord.Forbidden:
             await interaction.response.send_message(
                 "I don't have permission to timeout that member.", ephemeral=True
@@ -331,6 +392,16 @@ class ModerationActions(commands.Cog):
             [("Duration", duration.name)],
         ))
         await shared.log_mod_action(self.db, uid, gid, f"Mute ({duration.name})", reason, mod_id)
+        case_number = await shared.create_mod_case(
+            self.db,
+            guild_id=interaction.guild_id,
+            user_id=member.id,
+            action=f"Mute ({duration.name})",
+            reason=reason,
+            moderator_id=interaction.user.id,
+            evidence=evidence,
+            expires_at=expires_at.isoformat(),
+        )
         await shared.send_log(
             self.bot,
             shared.log_embed(
@@ -340,11 +411,13 @@ class ModerationActions(commands.Cog):
                 reason,
                 interaction.user,
                 [("Duration", duration.name)],
+                case_number,
             ),
             interaction.guild_id,
         )
         await interaction.response.send_message(
-            f"{member.mention} has been muted for **{duration.name}**. Reason: {reason}",
+            f"{member.mention} has been muted for **{duration.name}**. "
+            f"Case `#{case_number}` created. Reason: {reason}",
             ephemeral=True,
         )
 

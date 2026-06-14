@@ -121,6 +121,16 @@ _DDL: list[str] = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS event_log_filters (
+        guild_id    TEXT NOT NULL,
+        event_key   TEXT NOT NULL,
+        enabled     INTEGER NOT NULL DEFAULT 1,
+        updated_by  TEXT NOT NULL,
+        updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (guild_id, event_key)
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS automod_restricted_channels (
         channel_id    TEXT    NOT NULL,
         guild_id      TEXT    NOT NULL,
@@ -171,6 +181,7 @@ _DDL: list[str] = [
         member_log_channel_id  TEXT,
         channel_log_channel_id TEXT,
         role_log_channel_id    TEXT,
+        server_log_channel_id  TEXT,
         rules_channel_id      TEXT,
         google_form_link      TEXT,
         updated_by            TEXT NOT NULL,
@@ -225,6 +236,7 @@ _SERVER_SETTINGS_COLUMNS: dict[str, str] = {
     "member_log_channel_id": "TEXT",
     "channel_log_channel_id": "TEXT",
     "role_log_channel_id": "TEXT",
+    "server_log_channel_id": "TEXT",
 }
 
 

@@ -32,6 +32,7 @@ SETTING_CHOICES = [
     app_commands.Choice(name="Member log channel", value="member_log_channel_id"),
     app_commands.Choice(name="Channel log channel", value="channel_log_channel_id"),
     app_commands.Choice(name="Role log channel", value="role_log_channel_id"),
+    app_commands.Choice(name="Server log channel", value="server_log_channel_id"),
     app_commands.Choice(name="Rules channel", value="rules_channel_id"),
     app_commands.Choice(name="Ban appeal form", value="google_form_link"),
 ]
@@ -42,6 +43,7 @@ EVENT_LOG_CHANNELS = {
     "member-logs": "member_log_channel_id",
     "channel-logs": "channel_log_channel_id",
     "role-logs": "role_log_channel_id",
+    "server-logs": "server_log_channel_id",
 }
 
 
@@ -82,6 +84,7 @@ class ServerSetup(commands.Cog):
         member_log_channel="Channel for member activity logs",
         channel_log_channel="Channel for channel creation and change logs",
         role_log_channel="Channel for role creation and change logs",
+        server_log_channel="Channel for invites, threads, emoji, and server changes",
         rules_channel="Channel linked from rule messages",
         appeal_form_url="Ban appeal form URL",
     )
@@ -95,6 +98,7 @@ class ServerSetup(commands.Cog):
         member_log_channel: discord.TextChannel | None = None,
         channel_log_channel: discord.TextChannel | None = None,
         role_log_channel: discord.TextChannel | None = None,
+        server_log_channel: discord.TextChannel | None = None,
         rules_channel: discord.TextChannel | None = None,
         appeal_form_url: str | None = None,
     ) -> None:
@@ -117,6 +121,7 @@ class ServerSetup(commands.Cog):
             ("member_log_channel_id", member_log_channel, "Member log channel"),
             ("channel_log_channel_id", channel_log_channel, "Channel log channel"),
             ("role_log_channel_id", role_log_channel, "Role log channel"),
+            ("server_log_channel_id", server_log_channel, "Server log channel"),
         ]
         for setting, channel, label in category_channels:
             if channel:
@@ -198,6 +203,7 @@ class ServerSetup(commands.Cog):
             ("member", "Member Logs"),
             ("channel", "Channel Logs"),
             ("role", "Role Logs"),
+            ("server", "Server Logs"),
         ]:
             embed.add_field(
                 name=label,

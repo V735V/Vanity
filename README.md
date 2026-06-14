@@ -15,7 +15,7 @@ Welcome DMs           | personalized server-specific message sent to every new m
 Paginated help        | staff-only command reference built entirely from YAML.
 Ban appeal pipeline   | Google Form submissions forwarded to Discord via webhook.
 Rule management       | store, retrieve, and edit server rules with role-based access control.
-Event logging         | log message edits/deletions, member activity, bans, and channel/role changes.
+Event logging         | categorized logs with audit attribution, rich change details, and per-event filters.
 Server lockdown       | lock individual channels or the entire server with optional custom messages.
 Sticky messages       | keep a configured message at the bottom of selected channels.
 Spam purge            | delete all messages from a member or bot across the server within a selected time range.
@@ -45,6 +45,7 @@ The bot requires the following Discord permissions:
 9. Read Message History
 10. Manage Channels
 11. Manage Roles
+12. View Audit Log
 
 # Environment Variables
 
@@ -184,14 +185,17 @@ Command                                       | Description
 ---                                           | ---
 `/setup`                                      | Configure categorized event logs, rules channel, and ban appeal form.
 `/createeventlogs`                            | Create and configure separate event log channels.
+`/eventlogs enable <event>`                   | Enable an event log type.
+`/eventlogs disable <event>`                  | Disable a noisy event log type.
+`/eventlogs status`                           | Show enabled and disabled event log types.
 `/showsetup`                                  | Show effective settings and server overrides.
 `/resetsetup <setting>`                       | Remove a server-specific setting override.
 
-Event logs can be separated into message, voice, member, channel, and role log
-channels. Unconfigured categories use the general event log fallback. Message
-logs cover edits and deletions. Channel logs cover channel creation, deletion,
-and updates. Member logs cover joins, leaves, updates, bans, and unbans. Voice
-logs cover joins, leaves, moves, mute/deafen changes, streams, and cameras.
+Event logs can be separated into message, voice, member, channel, role, and
+server log channels. Unconfigured categories use the general event log fallback.
+Server logs cover invites, threads, emoji, stickers, and server-setting changes.
+Channel, role, member, invite, thread, and server changes include the responsible
+actor and audit reason when Discord exposes a matching audit-log entry.
 
 # YAML Configuration
 
@@ -223,6 +227,7 @@ anti_raid_settings            | Stores anti-raid detection, action, alert, and a
 anti_raid_slowmode_snapshots  | Stores channel slow-mode values for restoration after raid mode.
 verification_settings         | Stores verification channel, role, panel, and account-age requirements.
 verification_records          | Stores successful member verification records.
+event_log_filters             | Stores disabled event log types per server.
 automod_restricted_channels   | Persists restricted channel configs with punishment settings.
 rules                         | Stores server rules with rule number, text, and author.
 rule_allowed_roles            | Stores roles that are permitted to use rule commands.

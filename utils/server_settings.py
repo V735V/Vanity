@@ -17,6 +17,7 @@ SETTING_COLUMNS = {
     "member_log_channel_id",
     "channel_log_channel_id",
     "role_log_channel_id",
+    "server_log_channel_id",
     "rules_channel_id",
     "google_form_link",
 }
@@ -27,6 +28,7 @@ EVENT_CATEGORY_SETTINGS = {
     "member": "member_log_channel_id",
     "channel": "channel_log_channel_id",
     "role": "role_log_channel_id",
+    "server": "server_log_channel_id",
 }
 
 _cache: dict[int, dict[str, str | None]] = {}
@@ -38,7 +40,8 @@ async def load_server_settings(db: aiosqlite.Connection) -> None:
         SELECT guild_id, mod_log_channel_id, event_log_channel_id,
                message_log_channel_id, voice_log_channel_id,
                member_log_channel_id, channel_log_channel_id,
-               role_log_channel_id, rules_channel_id, google_form_link
+               role_log_channel_id, server_log_channel_id,
+               rules_channel_id, google_form_link
         FROM server_settings
         """
     ) as cursor:
@@ -54,6 +57,7 @@ async def load_server_settings(db: aiosqlite.Connection) -> None:
         member_log,
         channel_log,
         role_log,
+        server_log,
         rules,
         appeal,
     ) in rows:
@@ -65,6 +69,7 @@ async def load_server_settings(db: aiosqlite.Connection) -> None:
             "member_log_channel_id": member_log,
             "channel_log_channel_id": channel_log,
             "role_log_channel_id": role_log,
+            "server_log_channel_id": server_log,
             "rules_channel_id": rules,
             "google_form_link": appeal,
         }

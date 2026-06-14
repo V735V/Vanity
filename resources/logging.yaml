@@ -9,6 +9,7 @@ colors:
   channel: 0xDCC6F7
   role: 0xDCC6F7
   voice: 0xDCC6F7
+  server: 0xDCC6F7
 
 titles:
   message_deleted: "Message Deleted"
@@ -25,3 +26,11 @@ titles:
   role_deleted: "Role Deleted"
   role_updated: "Role Updated"
   voice_state_updated: "Voice Activity"
+  invite_created: "Invite Created"
+  invite_deleted: "Invite Deleted"
+  thread_created: "Thread Created"
+  thread_deleted: "Thread Deleted"
+  thread_updated: "Thread Updated"
+  emojis_updated: "Emoji Updated"
+  stickers_updated: "Sticker Updated"
+  server_updated: "Server Updated"

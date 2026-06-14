@@ -59,6 +59,9 @@ pages:
         value: |
           `/setup` — Configure categorized event logs, rules channel, and ban appeal form.
           `/createeventlogs` — Create and configure separate event log channels.
+          `/eventlogs enable` - Enable an event log type.
+          `/eventlogs disable` - Disable a noisy event log type.
+          `/eventlogs status` - Show current event log filters.
           `/showsetup` — Show the current server configuration.
           `/resetsetup` — Remove a server-specific setting override.
         inline: false

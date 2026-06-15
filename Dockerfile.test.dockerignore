@@ -20,7 +20,6 @@ data/
 
 # Environment and repository metadata
 .env
-.env.*
 .git/
 
 # Documentation

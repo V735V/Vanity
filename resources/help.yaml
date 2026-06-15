@@ -1,128 +1,135 @@
-#Help Command - Edit this file to change the help menu
+# Help Command - Edit this file to change the help menu
 color: 0xDCC6F7
 pages:
-  # Page 1 — Overview & General Commands
-  - title: "Vanity — Command Reference"
+  # Page 1 - Overview and general commands
+  - title: "Vanity Command Reference"
     description: |
       Welcome. Below you will find all available commands organised by category.
       Use the buttons to navigate between pages.
     fields:
       - name: "Pages"
         value: |
-          **1 · Overview & General** — You are here.
-          **2 · Moderation** — Staff-only moderation commands.
-          **3 · Administration** — Setup, AutoMod, Audit, Rules, Sticky Messages, Lockdown, and bot management.
+          **1. Overview & General** - You are here.
+          **2. Moderation** - Staff-only moderation commands.
+          **3. Administration** - Setup, AutoMod, Anti-Raid, Verification, and Audit.
+          **4. Server Management & Owner** - Rules, Welcome, Sticky Messages, Lockdown, and bot management.
         inline: false
       - name: "General Commands"
         value: |
-          `/ping` — Check bot latency.
-          `/help` — Opens this command reference.
+          `/ping` - Check bot latency.
+          `/help` - Opens this command reference.
         inline: false
-    footer: "Page 1 of 3"
+    footer: "Page 1 of 4"
 
-  # Page 2 — Moderation commands
+  # Page 2 - Moderation commands
   - title: "Moderation Commands"
     description: "Restricted to staff members."
     fields:
       - name: "Warnings & Notes"
         value: |
-          `/warn` — Issue a warning to a member.
-          `/removewarning` — Remove a warning from a member.
-          `/history` — View a member's moderation record.
+          `/warn` - Issue a warning to a member.
+          `/removewarning` - Remove a warning from a member.
+          `/history` - View a member's moderation record.
           `/case` - View a numbered moderation case.
           `/editcase` - Edit case details and status.
           `/deletecase` - Soft delete a case while preserving its audit trail.
-          `/addnote` — Add a private staff note.
-          `/removenote` — Remove a staff note.
+          `/addnote` - Add a private staff note.
+          `/removenote` - Remove a staff note.
         inline: false
       - name: "Actions"
         value: |
-          `/kick` — Kick a member from the server.
-          `/ban` — Permanently ban a member.
-          `/unban` — Lift a ban using user ID.
-          `/mute` — Timeout a member.
-          `/unmute` — Remove a timeout early.
-          `/rule` — Send a specific rule in chat.
+          `/kick` - Kick a member from the server.
+          `/ban` - Permanently ban a member.
+          `/unban` - Lift a ban using user ID.
+          `/mute` - Timeout a member.
+          `/unmute` - Remove a timeout early.
+          `/rule` - Send a specific rule in chat.
         inline: false
       - name: "Purge"
         value: |
-          `/purge` — Delete messages in a channel. Filter by member, bots, or channel.
-          `/purgespam` — Delete all messages from a member/bot within a timerange.
+          `/purge` - Delete messages in a channel. Filter by member, bots, or channel.
+          `/purgespam` - Delete all messages from a member or bot within a time range.
         inline: false
-    footer: "Page 2 of 3"
+    footer: "Page 2 of 4"
 
-  # Page 3 — Administration & Owner commands
-  - title: "Administration & Owner Commands"
-    description: "Restricted to administrators and bot owner."
+  # Page 3 - Administration commands
+  - title: "Administration Commands"
+    description: "Restricted to server administrators."
     fields:
-      - name: "Server Setup (Admin)"
+      - name: "Server Setup"
         value: |
-          `/setup` — Configure categorized event logs, rules channel, and ban appeal form.
-          `/createeventlogs` — Create and configure separate event log channels.
+          `/setup` - Configure categorized event logs, rules channel, and ban appeal form.
+          `/createeventlogs` - Create and configure separate event log channels.
           `/eventlogs enable` - Enable an event log type.
           `/eventlogs disable` - Disable a noisy event log type.
           `/eventlogs status` - Show current event log filters.
-          `/showsetup` — Show the current server configuration.
-          `/resetsetup` — Remove a server-specific setting override.
+          `/showsetup` - Show the current server configuration.
+          `/resetsetup` - Remove a server-specific setting override.
         inline: false
-      - name: "AutoMod (Admin)"
+      - name: "AutoMod"
         value: |
-          `/automod restrict` — Mark a channel as restricted.
-          `/automod unrestrict` — Remove channel restriction.
-          `/automod list` — View restricted channels.
-          `/automod setpunishment` — Update punishment settings.
+          `/automod restrict` - Mark a channel as restricted.
+          `/automod unrestrict` - Remove channel restriction.
+          `/automod list` - View restricted channels.
+          `/automod setpunishment` - Update punishment settings.
         inline: false
-      - name: "Anti-Raid (Admin)"
+      - name: "Anti-Raid"
         value: |
           `/antiraid configure` - Configure join detection and automatic protection.
           `/antiraid status` - Show current anti-raid settings and raid mode.
           `/antiraid release` - Release raid mode and restore channel slow mode.
           `/antiraid disable` - Disable detection and safely release raid mode.
         inline: false
-      - name: "Verification (Admin)"
+      - name: "Verification"
         value: |
           `/verification setup` - Configure verification and send its button panel.
           `/verification panel` - Replace a missing verification panel.
           `/verification status` - Show the current verification configuration.
           `/verification disable` - Disable verification without removing member roles.
         inline: false
-      - name: "Audit (Admin)"
+      - name: "Audit"
         value: |
-          `/auditchannel` — Scan a single channel.
-          `/auditrole` — Inspect a role's permissions.
+          `/auditchannel` - Scan a single channel.
+          `/auditrole` - Inspect a role's permissions.
         inline: false
-      - name: "Rules (Admin)"
+    footer: "Page 3 of 4"
+
+  # Page 4 - Server management and owner commands
+  - title: "Server Management & Owner Commands"
+    description: "Server management tools and bot owner commands."
+    fields:
+      - name: "Rules"
         value: |
-          `/addrule` — Add a new server rule.
-          `/editrule` — Edit an existing rule.
-          `/rule` — Send a specific rule in chat.
-          `/setrulerole` — Grant a role access to rule commands.
-          `/removerulerole` — Remove a role's access to rule commands.
+          `/addrule` - Add a new server rule.
+          `/editrule` - Edit an existing rule.
+          `/rule` - Send a specific rule in chat.
+          `/setrulerole` - Grant a role access to rule commands.
+          `/removerulerole` - Remove a role's access to rule commands.
         inline: false
-      - name: "Welcome Messages (Admin)"
+      - name: "Welcome Messages"
         value: |
-          `/setwelcome` — Set the welcome message using a form.
-          `/editwelcome` — Edit the current welcome message.
-          `/showwelcome` — Preview the current welcome message.
-          `/removewelcome` — Remove the current welcome message.
+          `/setwelcome` - Set the welcome message using a form.
+          `/editwelcome` - Edit the current welcome message.
+          `/showwelcome` - Preview the current welcome message.
+          `/removewelcome` - Remove the current welcome message.
         inline: false
-      - name: "Sticky Messages (Manage Messages)"
+      - name: "Sticky Messages"
         value: |
-          `/addsticky` — Set a sticky message in a channel.
-          `/editsticky` — Edit a channel's sticky message.
-          `/removesticky` — Remove a channel's sticky message.
-          `/stickylist` — List active sticky messages.
+          `/addsticky` - Set a sticky message in a channel.
+          `/editsticky` - Edit a channel's sticky message.
+          `/removesticky` - Remove a channel's sticky message.
+          `/stickylist` - List active sticky messages.
         inline: false
-      - name: "Lockdown (Admin)"
+      - name: "Lockdown"
         value: |
-          `/lockdown` — Lock a specific text or voice channel.
-          `/lockdownall` — Lock every channel in the server.
-          `/unlockdown` — Unlock a specific text or voice channel.
-          `/unlockdownall` — Unlock every channel in the server.
+          `/lockdown` - Lock a specific text or voice channel.
+          `/lockdownall` - Lock every channel in the server.
+          `/unlockdown` - Unlock a specific text or voice channel.
+          `/unlockdownall` - Unlock every channel in the server.
         inline: false
       - name: "Owner Commands"
         value: |
-          `v!sync` — Sync slash commands globally.
-          `v!clear` — Clear all slash commands. (Bot restart required)
+          `v!sync` - Sync slash commands globally.
+          `v!clear` - Clear all slash commands. Bot restart required.
         inline: false
-    footer: "Page 3 of 3"
+    footer: "Page 4 of 4"

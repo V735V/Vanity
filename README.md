@@ -121,7 +121,7 @@ configuration.
 | `/mute`, `/unmute` | Apply or remove Discord timeouts |
 | `/history` | View warnings, actions, notes, and cases for a member |
 | `/removewarning`, `/addnote`, `/removenote` | Manage staff records |
-| `/case`, `/editcase`, `/deletecase` | View, update, or soft-delete numbered cases |
+| `/startcase`, `/case`, `/editcase`, `/deletecase` | Open, view, update, or soft-delete cases |
 | `/purge`, `/purgespam` | Remove messages from a channel or across the server |
 
 ### Protection

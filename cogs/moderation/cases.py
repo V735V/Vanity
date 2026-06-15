@@ -6,7 +6,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from utils.cases import delete_case, get_case, update_case
+from utils.cases import create_case, delete_case, get_case, update_case
 from utils.colors import DANGER_COLOR, SIGNATURE_COLOR
 
 from . import shared
@@ -50,6 +50,70 @@ class ModerationCases(commands.Cog):
     @property
     def db(self):
         return self.bot.db
+
+    @app_commands.command(
+        name="startcase",
+        description="Open a manual moderation case for a member.",
+    )
+    @app_commands.guild_only()
+    @app_commands.default_permissions(moderate_members=True)
+    @app_commands.checks.has_permissions(moderate_members=True)
+    @app_commands.describe(
+        member="The member this case concerns",
+        action="The action or issue being documented",
+        reason="Why this case is being opened",
+        evidence="Optional evidence or context",
+        notes="Optional private staff notes",
+        appeal_status="Set whether the case can be appealed",
+    )
+    @app_commands.choices(appeal_status=APPEAL_STATUS_CHOICES)
+    async def start_case(
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member,
+        action: str,
+        reason: str,
+        evidence: str | None = None,
+        notes: str | None = None,
+        appeal_status: app_commands.Choice[str] | None = None,
+    ) -> None:
+        action = action.strip()
+        reason = reason.strip()
+        if not action or not reason:
+            await interaction.response.send_message(
+                "Action and reason cannot be empty.",
+                ephemeral=True,
+            )
+            return
+
+        case_number = await create_case(
+            self.db,
+            guild_id=interaction.guild_id,
+            user_id=member.id,
+            action=action,
+            reason=reason,
+            moderator_id=interaction.user.id,
+            evidence=evidence.strip() if evidence else None,
+            notes=notes.strip() if notes else None,
+            appeal_status=(
+                appeal_status.value if appeal_status is not None else "not_applicable"
+            ),
+        )
+
+        embed = discord.Embed(
+            title="Moderation Case Opened",
+            description=f"Case `#{case_number}` was opened for {member.mention}.",
+            color=SIGNATURE_COLOR,
+            timestamp=discord.utils.utcnow(),
+        )
+        embed.add_field(name="Action", value=_clip(action), inline=False)
+        embed.add_field(name="Reason", value=_clip(reason), inline=False)
+        embed.add_field(name="Opened By", value=interaction.user.mention, inline=False)
+        await shared.send_log(self.bot, embed, interaction.guild_id)
+        await interaction.response.send_message(
+            f"Case `#{case_number}` opened for {member.mention}.",
+            ephemeral=True,
+        )
 
     @app_commands.command(name="case", description="View a moderation case.")
     @app_commands.guild_only()

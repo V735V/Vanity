@@ -41,6 +41,14 @@ def test_destructive_command_queries_are_guild_scoped() -> None:
     ) in sticky
 
 
+def test_manual_case_command_uses_current_server_and_moderator() -> None:
+    cases = _normalized("cogs/moderation/cases.py")
+
+    assert 'name="startcase"' in cases
+    assert "guild_id=interaction.guild_id" in cases
+    assert "moderator_id=interaction.user.id" in cases
+
+
 def test_server_setting_environment_fallbacks_do_not_return() -> None:
     assert not (ROOT / "config.py").exists()
     assert (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()[-1] == (

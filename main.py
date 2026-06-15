@@ -32,6 +32,7 @@ DB_RETRY_COOLDOWN = 2.0
 
 COGS = [
     "cogs.setup",
+    "cogs.dashboard",
     "cogs.help",
     "cogs.moderation",
     "cogs.automod",

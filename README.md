@@ -21,6 +21,7 @@ Sticky messages       | keep a configured message at the bottom of selected chan
 Spam purge            | delete all messages from a member or bot across the server within a selected time range.
 Server-configurable   | welcome messages, sticky messages, and rules can be managed from Discord without code changes.
 In-server setup       | administrators can configure channels and the ban appeal form with slash commands.
+Settings dashboard    | interactive overview with channel routing, event filters, and feature status.
 
 # Requirements
 
@@ -183,6 +184,7 @@ Command                                       | Description
 
 Command                                       | Description
 ---                                           | ---
+`/dashboard`                                  | Open the interactive server settings dashboard.
 `/setup`                                      | Configure categorized event logs, rules channel, and ban appeal form.
 `/createeventlogs`                            | Create and configure separate event log channels.
 `/eventlogs enable <event>`                   | Enable an event log type.
@@ -196,6 +198,10 @@ server log channels. Unconfigured categories use the general event log fallback.
 Server logs cover invites, threads, emoji, stickers, and server-setting changes.
 Channel, role, member, invite, thread, and server changes include the responsible
 actor and audit reason when Discord exposes a matching audit-log entry.
+
+The interactive dashboard provides a live configuration overview, channel routing
+controls, event filter controls, and status pages for protection and community
+features.
 
 # YAML Configuration
 

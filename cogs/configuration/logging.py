@@ -49,7 +49,7 @@ FILTER_CHOICES = [
 
 
 def _load_config() -> dict:
-    path = Path(__file__).parent.parent / "resources" / "logging.yaml"
+    path = Path(__file__).parent.parent.parent / "resources" / "logging.yaml"
     if not path.exists():
         return {}
     with open(path, "r", encoding="utf-8") as file:

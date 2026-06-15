@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 
 def _load_automod_config():
     """Load automod configuration from YAML file."""
-    yaml_path = Path(__file__).parent.parent / "resources" / "automod.yaml"
+    yaml_path = Path(__file__).parent.parent.parent / "resources" / "automod.yaml"
     if yaml_path.exists():
         with open(yaml_path, "r", encoding="utf-8") as f:
             return yaml.safe_load(f)

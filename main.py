@@ -31,19 +31,14 @@ DB_MAX_RETRIES = 3
 DB_RETRY_COOLDOWN = 2.0
 
 COGS = [
-    "cogs.setup",
+    "cogs.configuration",
     "cogs.help",
     "cogs.moderation",
-    "cogs.automod",
-    "cogs.antiraid",
+    "cogs.protection",
     "cogs.audit",
-    "cogs.welcome",
-    "cogs.verification",
+    "cogs.community",
     "cogs.status",
-    "cogs.rules",
     "cogs.lockdown",
-    "cogs.logging",
-    "cogs.sticky",
 ]
 
 

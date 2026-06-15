@@ -14,7 +14,7 @@ from utils.server_settings import (
     get_google_form_link,
     get_mod_log_channel_id,
     get_rules_channel_id,
-    get_server_overrides,
+    get_server_settings,
     load_server_settings,
     reset_server_setting,
     set_server_settings,
@@ -24,7 +24,7 @@ SETTING_CHOICES = [
     app_commands.Choice(name="All settings", value="all"),
     app_commands.Choice(name="Moderation log channel", value="mod_log_channel_id"),
     app_commands.Choice(
-        name="General event fallback channel",
+        name="General event log channel",
         value="event_log_channel_id",
     ),
     app_commands.Choice(name="Message log channel", value="message_log_channel_id"),
@@ -78,7 +78,7 @@ class ServerSetup(commands.Cog):
     @app_commands.checks.has_permissions(administrator=True)
     @app_commands.describe(
         mod_log_channel="Channel for moderation actions and audit reports",
-        event_log_channel="Fallback channel for unconfigured event categories",
+        event_log_channel="General channel used by unconfigured event categories",
         message_log_channel="Channel for message edit and deletion logs",
         voice_log_channel="Channel for voice activity logs",
         member_log_channel="Channel for member activity logs",
@@ -112,7 +112,7 @@ class ServerSetup(commands.Cog):
                 (
                     "event_log_channel_id",
                     str(event_log_channel.id),
-                    "General event fallback channel",
+                    "General event log channel",
                 )
             )
         category_channels = [
@@ -181,12 +181,12 @@ class ServerSetup(commands.Cog):
     @app_commands.checks.has_permissions(administrator=True)
     async def show_setup(self, interaction: discord.Interaction) -> None:
         guild = interaction.guild
-        overrides = get_server_overrides(guild.id)
+        settings = get_server_settings(guild.id)
         embed = discord.Embed(
             title="Server Setup",
             description=(
-                "Server overrides take priority over `.env` fallback values. "
-                "Environment fallbacks only apply to the configured fallback server."
+                "All server configuration is stored in SQLite. Unconfigured event "
+                "categories use this server's general event log channel."
             ),
             color=SIGNATURE_COLOR,
         )
@@ -196,7 +196,7 @@ class ServerSetup(commands.Cog):
             inline=False,
         )
         embed.add_field(
-            name="General Event Fallback",
+            name="General Event Log",
             value=_channel_value(guild, get_event_log_channel_id(guild.id)),
             inline=False,
         )
@@ -226,8 +226,8 @@ class ServerSetup(commands.Cog):
             value=get_google_form_link(guild.id) or "*Not configured*",
             inline=False,
         )
-        configured = sum(bool(value) for value in overrides.values())
-        embed.set_footer(text=f"{configured} server override(s) configured")
+        configured = sum(bool(value) for value in settings.values())
+        embed.set_footer(text=f"{configured} server setting(s) configured")
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(
@@ -308,7 +308,7 @@ class ServerSetup(commands.Cog):
 
     @app_commands.command(
         name="resetsetup",
-        description="Remove a server-specific setting override.",
+        description="Remove a setting from this server.",
     )
     @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
@@ -336,7 +336,7 @@ class ServerSetup(commands.Cog):
             )
             return
         await interaction.response.send_message(
-            f"{setting.name} reset to its fallback behavior.",
+            f"{setting.name} removed from this server.",
             ephemeral=True,
         )
 

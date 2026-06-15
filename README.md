@@ -52,9 +52,8 @@ The bot requires the following Discord permissions:
 A `.env.example` file is included in the project. Duplicate it, rename the copy
 to `.env`, and set `DISCORD_TOKEN`.
 
-The other `.env` values are optional fallbacks for `FALLBACK_GUILD_ID` only.
-Every other server must configure its own values with `/setup`. This prevents a
-channel or appeal-form fallback from one server being used by another.
+All server settings are stored in SQLite and configured with `/setup`. No server
+channels or feature settings are read from `.env`.
 
 # Commands
 
@@ -189,11 +188,12 @@ Command                                       | Description
 `/eventlogs enable <event>`                   | Enable an event log type.
 `/eventlogs disable <event>`                  | Disable a noisy event log type.
 `/eventlogs status`                           | Show enabled and disabled event log types.
-`/showsetup`                                  | Show effective settings and server overrides.
-`/resetsetup <setting>`                       | Remove a server-specific setting override.
+`/showsetup`                                  | Show this server's configured settings.
+`/resetsetup <setting>`                       | Remove a setting from this server.
 
 Event logs can be separated into message, voice, member, channel, role, and
-server log channels. Unconfigured categories use the general event log fallback.
+server log channels. Unconfigured categories use that server's general event log
+channel.
 Server logs cover invites, threads, emoji, stickers, and server-setting changes.
 Channel, role, member, invite, thread, and server changes include the responsible
 actor and audit reason when Discord exposes a matching audit-log entry.
@@ -242,8 +242,8 @@ The database runs in WAL mode for concurrent read/write performance, with coveri
 
 Server-owned records, caches, moderation cases, configuration, and feature
 settings are isolated by Discord `guild_id`. Outbound log channels are resolved
-inside the originating server. Set `FALLBACK_GUILD_ID` if one server should use
-the optional `.env` fallbacks; configure every additional server with `/setup`.
+inside the originating server. Every server must configure its own settings
+with `/setup`.
 
 # Ban Appeal Pipeline
 
@@ -257,7 +257,7 @@ Banned members receive a DM with a button linking to a Google Form. Submissions 
 4. Add the provided Apps Script via Extensions → Apps Script.
 5. Paste your webhook URL into the `DISCORD_WEBHOOK_URL` constant in the script.
 6. Set up an `onFormSubmit` trigger in Apps Script.
-7. Set the form URL with `/setup`, or use `GOOGLE_FORM_LINK` for `FALLBACK_GUILD_ID`.
+7. Set the form URL with `/setup`.
 
 # Troubleshooting
 

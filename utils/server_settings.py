@@ -2,14 +2,6 @@ from __future__ import annotations
 
 import aiosqlite
 
-from config import (
-    EVENT_LOG_CHANNEL_ID,
-    FALLBACK_GUILD_ID,
-    GOOGLE_FORM_LINK,
-    MOD_LOG_CHANNEL_ID,
-    RULES_CHANNEL_ID,
-)
-
 SETTING_COLUMNS = {
     "mod_log_channel_id",
     "event_log_channel_id",
@@ -135,32 +127,23 @@ async def reset_server_setting(
         _cache[guild_id][setting] = None
 
 
-def get_server_overrides(guild_id: int) -> dict[str, str | None]:
+def get_server_settings(guild_id: int) -> dict[str, str | None]:
     return dict(_cache.get(guild_id, {}))
 
 
-def _uses_env_fallbacks(guild_id: int) -> bool:
-    return FALLBACK_GUILD_ID != 0 and guild_id == FALLBACK_GUILD_ID
-
-
-def _channel_id(guild_id: int, setting: str, fallback: int) -> int:
+def _channel_id(guild_id: int, setting: str) -> int:
     value = _cache.get(guild_id, {}).get(setting)
-    if value:
-        return int(value)
-    return fallback if _uses_env_fallbacks(guild_id) else 0
+    return int(value) if value else 0
 
 
 def get_mod_log_channel_id(guild_id: int) -> int:
-    return _channel_id(guild_id, "mod_log_channel_id", MOD_LOG_CHANNEL_ID)
+    return _channel_id(guild_id, "mod_log_channel_id")
 
 
 def get_event_log_channel_id(guild_id: int) -> int:
-    overrides = _cache.get(guild_id, {})
-    if overrides.get("event_log_channel_id"):
-        return int(overrides["event_log_channel_id"])
-    if overrides.get("mod_log_channel_id"):
-        return int(overrides["mod_log_channel_id"])
-    return EVENT_LOG_CHANNEL_ID if _uses_env_fallbacks(guild_id) else 0
+    settings = _cache.get(guild_id, {})
+    value = settings.get("event_log_channel_id") or settings.get("mod_log_channel_id")
+    return int(value) if value else 0
 
 
 def get_event_category_channel_id(guild_id: int, category: str) -> int:
@@ -181,11 +164,8 @@ def get_event_log_channel_ids(guild_id: int) -> set[int]:
 
 
 def get_rules_channel_id(guild_id: int) -> int:
-    return _channel_id(guild_id, "rules_channel_id", RULES_CHANNEL_ID)
+    return _channel_id(guild_id, "rules_channel_id")
 
 
 def get_google_form_link(guild_id: int) -> str:
-    override = _cache.get(guild_id, {}).get("google_form_link")
-    if override:
-        return override
-    return GOOGLE_FORM_LINK if _uses_env_fallbacks(guild_id) else ""
+    return _cache.get(guild_id, {}).get("google_form_link") or ""

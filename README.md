@@ -216,6 +216,25 @@ Note: YAML files are loaded at cog startup. Changes require a bot restart to tak
 
 Vanity uses SQLite via aiosqlite. The database is stored at `/app/data/warnings.db` (configurable via DATA_DIR). The schema is created automatically on first startup, no manual migration needed.
 
+# Tests
+
+Install the test dependencies and run the pytest suite:
+
+```bash
+uv run --extra test python -m pytest
+```
+
+The suite uses temporary SQLite databases and checks that settings, moderation
+cases, event filters, verification records, anti-raid state, and destructive
+queries remain isolated between servers.
+
+If Windows Application Control blocks executables created inside `.venv`, run
+the suite inside Docker instead:
+
+```bash
+docker compose --profile test run --build --rm tests
+```
+
 ## Tables
 
 Table                         | Purpose

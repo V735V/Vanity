@@ -11,5 +11,12 @@ services:
     # volumes:
     #   - .:/app
 
+  tests:
+    profiles:
+      - test
+    build:
+      context: .
+      dockerfile: Dockerfile.test
+
 volumes:
   bot_data:

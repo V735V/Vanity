@@ -22,6 +22,7 @@ data/
 # Dev tools
 .git/
 .gitignore
+tests/
 
 # Docs
 README.md

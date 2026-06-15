@@ -1,6 +1,6 @@
 # Vanity
 
-[![CI](https://github.com/V735V/Vanity/actions/workflows/ci.yml/badge.svg)](https://github.com/V735V/Vanity/actions/workflows/ci.yml)
+[![CI](https://github.com/V735V/Vanity/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/V735V/Vanity/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
 
 Vanity is a multi-server Discord moderation bot built with Python, discord.py,
 and SQLite. It combines moderation workflows, numbered cases, categorized event

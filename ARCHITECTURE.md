@@ -19,14 +19,18 @@ Discord servers from one bot process. Its main goals are:
 ## System Overview
 
 ```mermaid
-flowchart TD
-    Discord["Discord Gateway and Interactions"] --> Bot["VanityBot in main.py"]
-    Bot --> Cogs["Feature Cogs"]
-    Cogs --> Utils["Persistence and Shared Utilities"]
-    Cogs --> Cache["Guild-Scoped In-Memory Caches"]
-    Utils --> SQLite["SQLite Database in WAL Mode"]
+flowchart LR
+    subgraph Runtime["Bot runtime"]
+        direction LR
+        Bot["VanityBot<br/>main.py"] --> Cogs["Feature cogs"]
+        Cogs --> Utils["Shared utilities"]
+        Cogs --> Cache["Guild-scoped caches"]
+    end
+
+    Discord["Discord Gateway<br/>and interactions"] --> Bot
+    Resources["YAML resources"] --> Cogs
+    Utils --> SQLite[("SQLite database<br/>WAL mode")]
     Cogs --> DiscordAPI["Discord REST API"]
-    Resources["YAML Resources"] --> Cogs
 ```
 
 `main.py` owns the process lifecycle. It creates the Discord bot, opens the
@@ -34,23 +38,6 @@ shared SQLite connection, loads the top-level cog packages, and closes the
 database when the process stops.
 
 ## Startup Lifecycle
-
-```mermaid
-sequenceDiagram
-    participant Process as Python Process
-    participant Bot as VanityBot
-    participant DB as SQLite
-    participant Cogs as Cogs
-    participant Discord as Discord
-
-    Process->>Bot: Start with DISCORD_TOKEN
-    Bot->>DB: Open shared aiosqlite connection
-    DB->>DB: Enable WAL and create or migrate schema
-    Bot->>Cogs: Load top-level cog packages
-    Cogs->>DB: Load persistent settings and feature state
-    Cogs->>Cogs: Populate guild-scoped caches
-    Bot->>Discord: Connect and begin handling events
-```
 
 Database connection attempts are retried during startup. A failing cog is logged
 without preventing other cogs from loading.
@@ -81,22 +68,6 @@ This keeps `main.py` small while preserving feature boundaries.
 ## Command And Event Flow
 
 ### Slash Command Flow
-
-```mermaid
-sequenceDiagram
-    participant User
-    participant Discord
-    participant Cog
-    participant DB as SQLite
-    participant Guild as Originating Guild
-
-    User->>Discord: Run slash command
-    Discord->>Cog: Interaction with guild_id
-    Cog->>Cog: Check permissions and validate input
-    Cog->>DB: Read or write using guild_id
-    Cog->>Guild: Resolve channels and members inside the guild
-    Cog->>Discord: Send response and optional log
-```
 
 Commands use Discord permission checks and role hierarchy checks where
 appropriate. Server-owned writes include the interaction's `guild_id`.
@@ -145,27 +116,39 @@ have its own case `#1`, `#2`, and so on.
 Multi-server safety is enforced in several layers.
 
 ```mermaid
-flowchart TB
-    Bot["One VanityBot process"] --> HandlerA["Guild A handler with guild_id A"]
-    Bot --> HandlerB["Guild B handler with guild_id B"]
+flowchart LR
+    Bot["One VanityBot process"]
 
-    HandlerA --> CacheA["Cache entry keyed by Guild A"]
-    HandlerB --> CacheB["Cache entry keyed by Guild B"]
+    subgraph GuildA["Guild A lane"]
+        direction TB
+        HandlerA["Handler<br/>guild_id A"]
+        CacheA["Guild A cache"]
+        QueryA["Query with<br/>guild_id A"]
+        ChannelA["Channel from<br/>Guild A"]
 
-    HandlerA --> QueryA["SQLite query scoped to guild_id A"]
-    HandlerB --> QueryB["SQLite query scoped to guild_id B"]
+        HandlerA --> CacheA
+        HandlerA --> QueryA
+        HandlerA --> ChannelA
+    end
 
-    QueryA --> RowsA["Guild A rows"]
-    QueryB --> RowsB["Guild B rows"]
-    Database[("One shared SQLite database")] --- RowsA
-    Database --- RowsB
+    subgraph GuildB["Guild B lane"]
+        direction TB
+        HandlerB["Handler<br/>guild_id B"]
+        CacheB["Guild B cache"]
+        QueryB["Query with<br/>guild_id B"]
+        ChannelB["Channel from<br/>Guild B"]
 
-    HandlerA --> ChannelA["Channel resolved through Guild A"]
-    HandlerB --> ChannelB["Channel resolved through Guild B"]
+        HandlerB --> CacheB
+        HandlerB --> QueryB
+        HandlerB --> ChannelB
+    end
 
-    Guard["Isolation rule: guild_id travels with every server-owned operation"]
-    Guard --> HandlerA
-    Guard --> HandlerB
+    Database[("Shared SQLite database")]
+
+    Bot --> HandlerA
+    Bot --> HandlerB
+    QueryA --> Database
+    QueryB --> Database
 ```
 
 Both servers share one bot process and one SQLite database, but the guild ID

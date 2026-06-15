@@ -1,28 +1,53 @@
-# Python
+# Python caches and tooling
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
 .Python
 *.egg-info/
+.pytest_cache/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
 
-# Dependencies
+# Virtual environments and local dependency caches
 .venv/
 venv/
+.uv-cache/
+.uv-python/
+.test-packages/
+uv.lock
 
-# Data & logs (these live in the volume)
-*.db
-*.log
+# Runtime data
 data/
+*.db
+*.db-shm
+*.db-wal
+*.log
 
-# Environment
+# Secrets
 .env
 .env.*
 
-# Dev tools
+# Repository and editor metadata
 .git/
 .gitignore
-tests/
+.gitattributes
+.github/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
 
-# Docs
+# Test and development files
+tests/
+Dockerfile.test
+Dockerfile.test.dockerignore
+docker-compose.yml
 README.md
+Ban Appeal Setup.md

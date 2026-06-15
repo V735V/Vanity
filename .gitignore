@@ -1,35 +1,49 @@
-# Vanity Discord Bot, ".gitignore".
-
-# Python cache
+# Python caches and tooling
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
+.mypy_cache/
+.pyright/
+.ruff_cache/
+.tox/
+.nox/
 .coverage
+.coverage.*
+coverage.xml
 htmlcov/
 
-# Virtual environment
+# Virtual environments and local dependency caches
 .venv/
 venv/
-
-# uv
+env/
+ENV/
+.uv-cache/
+.uv-python/
+.test-packages/
 uv.lock
 
 # Secrets
 .env
+.env.*
+!.env.example
 
-# Database (includes SQLite WAL mode sidecar files)
+# Runtime data
 data/
 *.db
 *.db-shm
 *.db-wal
-
-# Logs
 *.log
 
-# IDE
+# Build and package output
+build/
+dist/
+*.egg-info/
+
+# Editors and operating systems
 .vscode/
 .idea/
-
-# Windows
+.DS_Store
 Thumbs.db
+ehthumbs.db
 Desktop.ini

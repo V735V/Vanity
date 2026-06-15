@@ -247,7 +247,7 @@ class RestrictModal(discord.ui.Modal):
         }
         _cache.set(self.channel.id, interaction.guild_id, data)
 
-        log_channel = interaction.client.get_channel(
+        log_channel = interaction.guild.get_channel(
             get_mod_log_channel_id(interaction.guild_id)
         )
         if log_channel:
@@ -411,7 +411,7 @@ class Automod(commands.Cog):
                 appeal_status="eligible" if punishment == "ban" else "not_applicable",
             )
 
-        log_channel = self.bot.get_channel(get_mod_log_channel_id(guild.id))
+        log_channel = guild.get_channel(get_mod_log_channel_id(guild.id))
         if log_channel:
             embed = discord.Embed(
                 title=f"{TITLE_AUTOMOD_ACTION} — {punishment.title()}",
@@ -468,7 +468,7 @@ class Automod(commands.Cog):
         await self.db.commit()
         _cache.remove(channel.id, interaction.guild_id)
 
-        log_channel = self.bot.get_channel(
+        log_channel = interaction.guild.get_channel(
             get_mod_log_channel_id(interaction.guild_id)
         )
         if log_channel:

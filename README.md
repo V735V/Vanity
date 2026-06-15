@@ -52,8 +52,9 @@ The bot requires the following Discord permissions:
 A `.env.example` file is included in the project. Duplicate it, rename the copy
 to `.env`, and set `DISCORD_TOKEN`.
 
-The other `.env` values are optional global fallbacks. Server administrators can
-override them per server with `/setup`.
+The other `.env` values are optional fallbacks for `FALLBACK_GUILD_ID` only.
+Every other server must configure its own values with `/setup`. This prevents a
+channel or appeal-form fallback from one server being used by another.
 
 # Commands
 
@@ -237,6 +238,13 @@ server_settings               | Stores per-server channel and ban appeal setting
 
 The database runs in WAL mode for concurrent read/write performance, with covering indexes on all (user_id, guild_id, timestamp) query patterns.
 
+## Multi-Server Isolation
+
+Server-owned records, caches, moderation cases, configuration, and feature
+settings are isolated by Discord `guild_id`. Outbound log channels are resolved
+inside the originating server. Set `FALLBACK_GUILD_ID` if one server should use
+the optional `.env` fallbacks; configure every additional server with `/setup`.
+
 # Ban Appeal Pipeline
 
 Banned members receive a DM with a button linking to a Google Form. Submissions are automatically forwarded to a Discord channel via a separate Google Apps Script webhook.
@@ -249,7 +257,7 @@ Banned members receive a DM with a button linking to a Google Form. Submissions 
 4. Add the provided Apps Script via Extensions → Apps Script.
 5. Paste your webhook URL into the `DISCORD_WEBHOOK_URL` constant in the script.
 6. Set up an `onFormSubmit` trigger in Apps Script.
-7. Set the form URL with `/setup`, or use `GOOGLE_FORM_LINK` as a global fallback.
+7. Set the form URL with `/setup`, or use `GOOGLE_FORM_LINK` for `FALLBACK_GUILD_ID`.
 
 # Troubleshooting
 

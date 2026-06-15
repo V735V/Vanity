@@ -189,7 +189,8 @@ async def send_log(
     guild_id: int,
 ) -> None:
     """Send an embed to the mod log channel."""
-    channel = client.get_channel(get_mod_log_channel_id(guild_id))
+    guild = client.get_guild(guild_id)
+    channel = guild.get_channel(get_mod_log_channel_id(guild_id)) if guild else None
     if channel:
         try:
             await channel.send(embed=embed)

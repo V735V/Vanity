@@ -184,7 +184,10 @@ class ServerSetup(commands.Cog):
         overrides = get_server_overrides(guild.id)
         embed = discord.Embed(
             title="Server Setup",
-            description="Server overrides take priority over `.env` fallback values.",
+            description=(
+                "Server overrides take priority over `.env` fallback values. "
+                "Environment fallbacks only apply to the configured fallback server."
+            ),
             color=SIGNATURE_COLOR,
         )
         embed.add_field(
@@ -305,7 +308,7 @@ class ServerSetup(commands.Cog):
 
     @app_commands.command(
         name="resetsetup",
-        description="Reset a server setting to its .env fallback.",
+        description="Remove a server-specific setting override.",
     )
     @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)

@@ -4,6 +4,7 @@ import aiosqlite
 
 from config import (
     EVENT_LOG_CHANNEL_ID,
+    FALLBACK_GUILD_ID,
     GOOGLE_FORM_LINK,
     MOD_LOG_CHANNEL_ID,
     RULES_CHANNEL_ID,
@@ -138,9 +139,15 @@ def get_server_overrides(guild_id: int) -> dict[str, str | None]:
     return dict(_cache.get(guild_id, {}))
 
 
+def _uses_env_fallbacks(guild_id: int) -> bool:
+    return FALLBACK_GUILD_ID != 0 and guild_id == FALLBACK_GUILD_ID
+
+
 def _channel_id(guild_id: int, setting: str, fallback: int) -> int:
     value = _cache.get(guild_id, {}).get(setting)
-    return int(value) if value else fallback
+    if value:
+        return int(value)
+    return fallback if _uses_env_fallbacks(guild_id) else 0
 
 
 def get_mod_log_channel_id(guild_id: int) -> int:
@@ -153,7 +160,7 @@ def get_event_log_channel_id(guild_id: int) -> int:
         return int(overrides["event_log_channel_id"])
     if overrides.get("mod_log_channel_id"):
         return int(overrides["mod_log_channel_id"])
-    return EVENT_LOG_CHANNEL_ID
+    return EVENT_LOG_CHANNEL_ID if _uses_env_fallbacks(guild_id) else 0
 
 
 def get_event_category_channel_id(guild_id: int, category: str) -> int:
@@ -178,4 +185,7 @@ def get_rules_channel_id(guild_id: int) -> int:
 
 
 def get_google_form_link(guild_id: int) -> str:
-    return _cache.get(guild_id, {}).get("google_form_link") or GOOGLE_FORM_LINK
+    override = _cache.get(guild_id, {}).get("google_form_link")
+    if override:
+        return override
+    return GOOGLE_FORM_LINK if _uses_env_fallbacks(guild_id) else ""

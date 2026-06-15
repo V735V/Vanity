@@ -3,7 +3,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Global fallbacks for servers without database-backed /setup overrides.
+# Optional fallbacks only apply to one declared server. Other servers must use /setup.
+FALLBACK_GUILD_ID = int(os.getenv("FALLBACK_GUILD_ID", "0"))
 
 # Google Form
 GOOGLE_FORM_LINK = os.getenv("GOOGLE_FORM_LINK", "")

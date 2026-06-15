@@ -77,7 +77,9 @@ async def send_mod_log(
     unaffected_role: discord.Role | None,
     custom_message: str | None,
 ) -> None:
-    log_channel = bot.get_channel(get_mod_log_channel_id(moderator.guild.id))
+    log_channel = moderator.guild.get_channel(
+        get_mod_log_channel_id(moderator.guild.id)
+    )
     if not log_channel:
         return
 

@@ -57,7 +57,7 @@ class Rules(commands.Cog):
             color=SIGNATURE_COLOR,
         )
         rules_channel_id = get_rules_channel_id(interaction.guild.id)
-        if rules_channel_id:
+        if rules_channel_id and interaction.guild.get_channel(rules_channel_id):
             embed.url = (
                 f"https://discord.com/channels/{interaction.guild.id}/{rules_channel_id}"
             )

@@ -274,6 +274,12 @@ class RemoveWarningSelect(discord.ui.Select):
     async def callback(self, interaction: discord.Interaction) -> None:
         self.disabled = True
         await interaction.response.defer(ephemeral=True)
+        if interaction.guild_id != self.member.guild.id:
+            await interaction.followup.send(
+                "This warning belongs to a different server.",
+                ephemeral=True,
+            )
+            return
         warning_id = int(self.values[0])
         uid, gid = str(self.member.id), str(interaction.guild_id)
 
@@ -282,7 +288,11 @@ class RemoveWarningSelect(discord.ui.Select):
         display_idx = self.idx_map.get(warning_id, warning_id)
 
         async with self.db.execute(
-            "SELECT reason FROM warnings WHERE id = ?", (warning_id,)
+            """
+            SELECT reason FROM warnings
+            WHERE id = ? AND guild_id = ? AND user_id = ?
+            """,
+            (warning_id, gid, uid),
         ) as cur:
             row = await cur.fetchone()
 
@@ -290,7 +300,10 @@ class RemoveWarningSelect(discord.ui.Select):
             await interaction.followup.send("Warning not found.", ephemeral=True)
             return
 
-        await self.db.execute("DELETE FROM warnings WHERE id = ?", (warning_id,))
+        await self.db.execute(
+            "DELETE FROM warnings WHERE id = ? AND guild_id = ? AND user_id = ?",
+            (warning_id, gid, uid),
+        )
         await self.db.commit()
         remaining = await shared.get_warning_count(self.db, uid, gid)
 
@@ -362,15 +375,25 @@ class RemoveNoteSelect(discord.ui.Select):
     async def callback(self, interaction: discord.Interaction) -> None:
         self.disabled = True
         await interaction.response.defer(ephemeral=True)
+        if interaction.guild_id != self.member.guild.id:
+            await interaction.followup.send(
+                "This note belongs to a different server.",
+                ephemeral=True,
+            )
+            return
         note_id = int(self.values[0])
+        uid, gid = str(self.member.id), str(interaction.guild_id)
 
         # FIX: use display_idx (e.g. #1) instead of the raw db id (e.g. #47)
         # so the log channel number matches what the moderator selected
         display_idx = self.idx_map.get(note_id, note_id)
 
         async with self.db.execute(
-            "SELECT note FROM mod_notes WHERE id = ? AND guild_id = ?",
-            (note_id, str(interaction.guild_id)),
+            """
+            SELECT note FROM mod_notes
+            WHERE id = ? AND guild_id = ? AND user_id = ?
+            """,
+            (note_id, gid, uid),
         ) as cur:
             row = await cur.fetchone()
 
@@ -378,12 +401,15 @@ class RemoveNoteSelect(discord.ui.Select):
             await interaction.followup.send("Note not found.", ephemeral=True)
             return
 
-        await self.db.execute("DELETE FROM mod_notes WHERE id = ?", (note_id,))
+        await self.db.execute(
+            "DELETE FROM mod_notes WHERE id = ? AND guild_id = ? AND user_id = ?",
+            (note_id, gid, uid),
+        )
         await self.db.commit()
 
         async with self.db.execute(
             "SELECT COUNT(*) FROM mod_notes WHERE user_id = ? AND guild_id = ?",
-            (str(self.member.id), str(interaction.guild_id)),
+            (uid, gid),
         ) as cur:
             remaining = (await cur.fetchone())[0]
 

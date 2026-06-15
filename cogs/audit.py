@@ -302,7 +302,8 @@ class Audit(commands.Cog):
 
     async def _post_log(self, guild_id: int, embed: discord.Embed) -> None:
         """Send embed to mod log channel."""
-        channel = self.bot.get_channel(get_mod_log_channel_id(guild_id))
+        guild = self.bot.get_guild(guild_id)
+        channel = guild.get_channel(get_mod_log_channel_id(guild_id)) if guild else None
         if channel:
             try:
                 await channel.send(embed=embed)

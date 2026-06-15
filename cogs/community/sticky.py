@@ -153,8 +153,12 @@ class Sticky(commands.Cog):
 
         try:
             cursor = await self.db.execute(
-                "UPDATE sticky_messages SET message_id = ? WHERE channel_id = ?",
-                (str(sent.id), str(channel.id)),
+                """
+                UPDATE sticky_messages
+                SET message_id = ?
+                WHERE channel_id = ? AND guild_id = ?
+                """,
+                (str(sent.id), str(channel.id), str(channel.guild.id)),
             )
             await self.db.commit()
         except Exception:
@@ -173,8 +177,9 @@ class Sticky(commands.Cog):
                 pass
             return None
 
-        if channel.id in self.sticky_cache:
-            self.sticky_cache[channel.id]["message_id"] = sent.id
+        sticky = self.sticky_cache.get(channel.id)
+        if sticky and sticky["guild_id"] == channel.guild.id:
+            sticky["message_id"] = sent.id
         self.last_sticky_time[channel.id] = self._now()
 
         if old_message_id and old_message_id != sent.id:
@@ -189,7 +194,7 @@ class Sticky(commands.Cog):
     ) -> bool:
         """Post and persist an edited sticky before deleting the old message."""
         sticky = self.sticky_cache.get(channel.id)
-        if sticky is None:
+        if sticky is None or sticky["guild_id"] != channel.guild.id:
             return False
 
         try:
@@ -211,9 +216,9 @@ class Sticky(commands.Cog):
                 """
                 UPDATE sticky_messages
                 SET message = ?, message_id = ?
-                WHERE channel_id = ?
+                WHERE channel_id = ? AND guild_id = ?
                 """,
-                (content, str(sent.id), str(channel.id)),
+                (content, str(sent.id), str(channel.id), str(channel.guild.id)),
             )
             await self.db.commit()
         except Exception:
@@ -243,11 +248,11 @@ class Sticky(commands.Cog):
     async def _verify_stickies(self) -> None:
         """Repost sticky messages that were deleted while the bot was offline."""
         for channel_id, sticky in list(self.sticky_cache.items()):
-            channel = self.bot.get_channel(channel_id)
+            guild = self.bot.get_guild(sticky["guild_id"])
+            channel = guild.get_channel(channel_id) if guild else None
             if not isinstance(channel, discord.TextChannel):
-                guild = self.bot.get_guild(sticky["guild_id"])
                 if guild is not None:
-                    await self._delete_sticky_record(channel_id)
+                    await self._delete_sticky_record(channel_id, sticky["guild_id"])
                 continue
 
             message_id = sticky.get("message_id")
@@ -264,16 +269,18 @@ class Sticky(commands.Cog):
             async with self._get_lock(channel_id):
                 await self._send_sticky(channel, sticky["message"])
 
-    async def _delete_sticky_record(self, channel_id: int) -> bool:
+    async def _delete_sticky_record(self, channel_id: int, guild_id: int) -> bool:
         try:
-            await self.db.execute(
-                "DELETE FROM sticky_messages WHERE channel_id = ?",
-                (str(channel_id),),
+            cursor = await self.db.execute(
+                "DELETE FROM sticky_messages WHERE channel_id = ? AND guild_id = ?",
+                (str(channel_id), str(guild_id)),
             )
             await self.db.commit()
         except Exception:
             await self.db.rollback()
             log.exception("Failed to remove sticky record for channel %s.", channel_id)
+            return False
+        if cursor.rowcount == 0:
             return False
         self._clear_channel_state(channel_id)
         return True
@@ -291,7 +298,7 @@ class Sticky(commands.Cog):
 
             async with self._get_lock(channel_id):
                 sticky = self.sticky_cache.get(channel_id)
-                if sticky:
+                if sticky and sticky["guild_id"] == channel.guild.id:
                     await self._send_sticky(
                         channel,
                         sticky["message"],
@@ -338,10 +345,11 @@ class Sticky(commands.Cog):
 
     @commands.Cog.listener()
     async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:
-        if channel.id not in self.sticky_cache:
+        sticky = self.sticky_cache.get(channel.id)
+        if not sticky or sticky["guild_id"] != channel.guild.id:
             return
         async with self._get_lock(channel.id):
-            await self._delete_sticky_record(channel.id)
+            await self._delete_sticky_record(channel.id, channel.guild.id)
 
     class StickyModal(ui.Modal, title="Set Sticky Message"):
         message_input = ui.TextInput(
@@ -416,8 +424,11 @@ class Sticky(commands.Cog):
             if message_id is None:
                 try:
                     await self.cog.db.execute(
-                        "DELETE FROM sticky_messages WHERE channel_id = ?",
-                        (str(self.channel.id),),
+                        """
+                        DELETE FROM sticky_messages
+                        WHERE channel_id = ? AND guild_id = ?
+                        """,
+                        (str(self.channel.id), str(interaction.guild_id)),
                     )
                     await self.cog.db.commit()
                 except Exception:
@@ -488,7 +499,7 @@ class Sticky(commands.Cog):
 
             async with self.cog._get_lock(self.channel.id):
                 sticky = self.cog.sticky_cache.get(self.channel.id)
-                if not sticky:
+                if not sticky or sticky["guild_id"] != interaction.guild_id:
                     await interaction.followup.send(
                         f"No sticky message found in {self.channel.mention}.",
                         ephemeral=True,
@@ -547,7 +558,8 @@ class Sticky(commands.Cog):
                 ephemeral=True,
             )
             return
-        if channel.id in self.sticky_cache:
+        sticky = self.sticky_cache.get(channel.id)
+        if sticky and sticky["guild_id"] == interaction.guild_id:
             await interaction.response.send_message(
                 f"A sticky message already exists in {channel.mention}. "
                 "Use /editsticky or /removesticky.",
@@ -576,7 +588,7 @@ class Sticky(commands.Cog):
             )
             return
         sticky = self.sticky_cache.get(channel.id)
-        if not sticky:
+        if not sticky or sticky["guild_id"] != interaction.guild_id:
             await interaction.response.send_message(
                 f"No sticky message found in {channel.mention}. Use /addsticky first.",
                 ephemeral=True,
@@ -608,13 +620,13 @@ class Sticky(commands.Cog):
         await interaction.response.defer(ephemeral=True)
         async with self._get_lock(channel.id):
             sticky = self.sticky_cache.get(channel.id)
-            if not sticky:
+            if not sticky or sticky["guild_id"] != interaction.guild_id:
                 await interaction.followup.send(
                     f"No sticky message found in {channel.mention}.",
                     ephemeral=True,
                 )
                 return
-            if not await self._delete_sticky_record(channel.id):
+            if not await self._delete_sticky_record(channel.id, interaction.guild_id):
                 await interaction.followup.send(
                     "A database error occurred. Please try again.",
                     ephemeral=True,

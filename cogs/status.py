@@ -15,7 +15,7 @@ class StatusCog(commands.Cog):
             status=discord.Status.online,
             activity=discord.Activity(
                 type=discord.ActivityType.watching,
-                name="From the Book of Vanitas.",
+                name="Watching my last brain cell clock out",
             ),
         )
 

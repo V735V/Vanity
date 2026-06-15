@@ -1,5 +1,7 @@
 # Vanity
 
+[![CI](https://github.com/V735V/Vanity/actions/workflows/ci.yml/badge.svg)](https://github.com/V735V/Vanity/actions/workflows/ci.yml)
+
 Vanity is a multi-server Discord moderation bot built with Python, discord.py,
 and SQLite. It combines moderation workflows, numbered cases, categorized event
 logs, anti-raid protection, member verification, sticky messages, welcome DMs,
@@ -206,6 +208,9 @@ docker compose --profile test run --build --rm tests
 The 18-test suite covers schema creation, migrations, server settings, cases,
 event filters, anti-raid state, verification records, community records,
 destructive queries, and source-level isolation regressions.
+
+GitHub Actions automatically runs Ruff, the pytest suite, and a production
+Docker image build for every push and pull request.
 
 ## Project Structure
 

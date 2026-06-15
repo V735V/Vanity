@@ -12,7 +12,7 @@ pages:
           **1. Overview & General** - You are here.
           **2. Moderation** - Staff-only moderation commands.
           **3. Administration** - Setup, AutoMod, Anti-Raid, Verification, and Audit.
-          **4. Server Management & Owner** - Rules, Welcome, Sticky Messages, Lockdown, and bot management.
+          **4. Server Management** - Rules, Welcome, Sticky Messages, and Lockdown.
         inline: false
       - name: "General Commands"
         value: |
@@ -95,9 +95,9 @@ pages:
         inline: false
     footer: "Page 3 of 4"
 
-  # Page 4 - Server management and owner commands
-  - title: "Server Management & Owner Commands"
-    description: "Server management tools and bot owner commands."
+  # Page 4 - Server management commands
+  - title: "Server Management Commands"
+    description: "Tools for managing server content and access."
     fields:
       - name: "Rules"
         value: |
@@ -127,10 +127,5 @@ pages:
           `/lockdownall` - Lock every channel in the server.
           `/unlockdown` - Unlock a specific text or voice channel.
           `/unlockdownall` - Unlock every channel in the server.
-        inline: false
-      - name: "Owner Commands"
-        value: |
-          `v!sync` - Sync slash commands globally.
-          `v!clear` - Clear all slash commands. Bot restart required.
         inline: false
     footer: "Page 4 of 4"

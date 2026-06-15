@@ -69,6 +69,10 @@ class ServerSetup(commands.Cog):
     async def cog_load(self) -> None:
         await load_server_settings(self.db)
 
+    async def _recover_settings_cache(self) -> None:
+        await self.db.rollback()
+        await load_server_settings(self.db)
+
     @app_commands.command(
         name="setup",
         description="Configure this server's bot channels and ban appeal form.",
@@ -155,8 +159,7 @@ class ServerSetup(commands.Cog):
                 interaction.user.id,
             )
         except Exception:
-            await self.db.rollback()
-            await load_server_settings(self.db)
+            await self._recover_settings_cache()
             await interaction.response.send_message(
                 "Something went wrong while saving the server settings.",
                 ephemeral=True,
@@ -292,8 +295,7 @@ class ServerSetup(commands.Cog):
             )
             return
         except Exception:
-            await self.db.rollback()
-            await load_server_settings(self.db)
+            await self._recover_settings_cache()
             await interaction.followup.send(
                 "Something went wrong while creating the event log channels.",
                 ephemeral=True,
@@ -328,8 +330,7 @@ class ServerSetup(commands.Cog):
                 interaction.user.id,
             )
         except Exception:
-            await self.db.rollback()
-            await load_server_settings(self.db)
+            await self._recover_settings_cache()
             await interaction.response.send_message(
                 "Something went wrong while resetting the server settings.",
                 ephemeral=True,

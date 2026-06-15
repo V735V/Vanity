@@ -29,7 +29,6 @@ def _load_audit_config():
 
 _CONFIG = _load_audit_config()
 
-# Load severity settings
 SEVERITY_ORDER = _CONFIG.get("severity_order", ["critical", "high", "medium", "low"])
 SEV_LABELS = _CONFIG.get(
     "severity_labels",
@@ -44,7 +43,6 @@ SEV_LABELS = _CONFIG.get(
 SEV_ORDER = {sev: idx for idx, sev in enumerate(SEVERITY_ORDER)}
 
 
-# Load permission registry from YAML
 class PermInfo(NamedTuple):
     severity: str
     description: str
@@ -69,7 +67,6 @@ _PERMS_BY_SEV: dict[str, list[str]] = {sev: [] for sev in SEVERITY_ORDER}
 for perm_name, perm_info in PERM_REGISTRY.items():
     _PERMS_BY_SEV[perm_info.severity].append(perm_name)
 
-# Load messages
 MESSAGES = _CONFIG.get("messages", {})
 TITLE_FULL_AUDIT = MESSAGES.get("title_full_audit", "Server Permission Audit")
 TITLE_CHANNEL_AUDIT = MESSAGES.get("title_channel_audit", "Channel Audit")
@@ -77,7 +74,10 @@ TITLE_ROLE_AUDIT = MESSAGES.get("title_role_audit", "Role Audit")
 ALL_CLEAR_TEXT = MESSAGES.get("all_clear", "No dangerous permissions were found.")
 SEVERITY_GUIDE = MESSAGES.get(
     "severity_guide",
-    "Critical — Immediate action required\nHigh — Should be reviewed\nMedium — Review based on needs\nLow — Minor concern",
+    "Critical - Immediate action required\n"
+    "High - Should be reviewed\n"
+    "Medium - Review based on needs\n"
+    "Low - Minor concern",
 )
 PROGRESS_MESSAGE = MESSAGES.get(
     "progress_message", "Scanning server permissions... this may take a moment."
@@ -193,7 +193,10 @@ def _scan_bot_admins(guild: discord.Guild) -> list[Finding]:
                     severity="critical",
                     scope=f"Bot role: {role.name}",
                     perm="administrator",
-                    description="A bot integration has full server control — verify this is intentional.",
+                    description=(
+                        "A bot integration has full server control. "
+                        "Verify this is intentional."
+                    ),
                 )
             )
     return findings
@@ -327,7 +330,10 @@ class Audit(commands.Cog):
         await interaction.response.defer(ephemeral=True)
 
         log.info(
-            f"Channel audit run by {interaction.user.id} on channel #{channel.name} in guild {interaction.guild.id}"
+            "Channel audit run by %s on channel #%s in guild %s",
+            interaction.user.id,
+            channel.name,
+            interaction.guild.id,
         )
 
         findings = await asyncio.to_thread(_scan_channel_overwrites, channel)
@@ -377,7 +383,10 @@ class Audit(commands.Cog):
         await interaction.response.defer(ephemeral=True)
 
         log.info(
-            f"Role audit run by {interaction.user.id} on role {role.name} in guild {interaction.guild.id}"
+            "Role audit run by %s on role %s in guild %s",
+            interaction.user.id,
+            role.name,
+            interaction.guild.id,
         )
 
         guild = interaction.guild

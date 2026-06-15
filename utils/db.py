@@ -1,24 +1,29 @@
 from __future__ import annotations
+
 import logging
 import os
 import stat
+
 import aiosqlite
+
 log = logging.getLogger(__name__)
 DB = os.path.join(os.getenv("DATA_DIR", "/app/data"), "warnings.db")
+
+
 def _check_db_permissions() -> None:
     """Warn if database file has unsafe permissions."""
     if os.path.exists(DB):
         mode = os.stat(DB).st_mode
-        if mode & stat.S_IROTH:  # World-readable
-            log.warning(
-                "Database file %s is world-readable! Run: chmod 600 %s",
-                DB, DB
-            )
-        elif mode & stat.S_IRGRP:  # Group-readable
+        if mode & stat.S_IROTH:
+            log.warning("Database file %s is world-readable! Run: chmod 600 %s", DB, DB)
+        elif mode & stat.S_IRGRP:
             log.info(
                 "Database file %s is group-readable. Consider: chmod 600 %s",
-                DB, DB
+                DB,
+                DB,
             )
+
+
 _DDL: list[str] = [
     """
     CREATE TABLE IF NOT EXISTS warnings (
@@ -253,14 +258,9 @@ async def _migrate_server_settings(db: aiosqlite.Connection) -> None:
 
 
 async def setup_db() -> aiosqlite.Connection:
-    """
-    Open persistent connection with performance pragmas and security checks.
-    """
-    # 10 second timeout prevents hangs
+    """Open the persistent connection and initialize its schema."""
     db = await aiosqlite.connect(DB, timeout=10.0)
-    # Enable WAL for concurrent read/write
     await db.execute("PRAGMA journal_mode = WAL")
-    # Cache size: 64 KB
     await db.execute("PRAGMA cache_size = -64")
     await db.execute("PRAGMA foreign_keys = ON")
     await db.commit()
@@ -268,10 +268,11 @@ async def setup_db() -> aiosqlite.Connection:
         await db.execute(statement)
     await _migrate_server_settings(db)
     await db.commit()
-    # Check file permissions after creation
     _check_db_permissions()
     log.info("Database ready: %s", DB)
     return db
+
+
 async def close_db(db: aiosqlite.Connection) -> None:
     """Flush pending writes and close connection gracefully."""
     try:
@@ -280,6 +281,8 @@ async def close_db(db: aiosqlite.Connection) -> None:
         log.info("Database connection closed.")
     except Exception as exc:
         log.warning("Error closing database: %s", exc)
+
+
 async def log_mod_action(
     db: aiosqlite.Connection,
     user_id: str,
@@ -288,10 +291,7 @@ async def log_mod_action(
     reason: str,
     moderator_id: str,
 ) -> None:
-    """
-    Insert a row into mod_actions using the shared persistent connection.
-    All parameters use SQL placeholders - safe from injection.
-    """
+    """Insert a moderation action using the shared persistent connection."""
     await db.execute(
         "INSERT INTO mod_actions (user_id, guild_id, action, reason, moderator_id)"
         " VALUES (?, ?, ?, ?, ?)",

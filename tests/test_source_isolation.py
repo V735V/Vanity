@@ -35,7 +35,10 @@ def test_destructive_command_queries_are_guild_scoped() -> None:
         "DELETE FROM mod_notes WHERE id = ? AND guild_id = ? AND user_id = ?" in views
     )
     assert "DELETE FROM sticky_messages WHERE channel_id = ? AND guild_id = ?" in sticky
-    assert "UPDATE sticky_messages SET message_id = ? WHERE channel_id = ? AND guild_id = ?" in sticky
+    assert (
+        "UPDATE sticky_messages SET message_id = ?"
+        " WHERE channel_id = ? AND guild_id = ?"
+    ) in sticky
 
 
 def test_server_setting_environment_fallbacks_do_not_return() -> None:

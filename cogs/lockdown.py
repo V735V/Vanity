@@ -1,9 +1,11 @@
 from __future__ import annotations
+
 import logging
+
+import aiosqlite
 import discord
 from discord import app_commands
 from discord.ext import commands
-import aiosqlite
 
 from utils.colors import DANGER_COLOR, SIGNATURE_COLOR, SUCCESS_COLOR
 from utils.server_settings import get_mod_log_channel_id
@@ -117,7 +119,10 @@ class Lockdown(commands.Cog):
         self.bot = bot
         self.db = db
 
-    @app_commands.command(name="lockdown", description="Lock a specific text or voice channel.")
+    @app_commands.command(
+        name="lockdown",
+        description="Lock a specific text or voice channel.",
+    )
     @app_commands.describe(
         channel="The channel to lock (text or voice)",
         unaffected_role="Role that can still use the channel during lockdown",
@@ -133,7 +138,12 @@ class Lockdown(commands.Cog):
     ) -> None:
         await interaction.response.defer(ephemeral=True)
 
-        await lock_channel(channel, locked=True, unaffected_role=unaffected_role, guild=interaction.guild)
+        await lock_channel(
+            channel,
+            locked=True,
+            unaffected_role=unaffected_role,
+            guild=interaction.guild,
+        )
 
         if message:
             await send_channel_message(channel, message)
@@ -149,7 +159,10 @@ class Lockdown(commands.Cog):
 
         await interaction.followup.send(f"{channel.mention} has been locked.", ephemeral=True)
 
-    @app_commands.command(name="lockdownall", description="Lock all text and voice channels in the server.")
+    @app_commands.command(
+        name="lockdownall",
+        description="Lock all text and voice channels in the server.",
+    )
     @app_commands.describe(
         unaffected_role="Role that can still use channels during lockdown",
         message="Optional message to send in all locked channels",
@@ -165,7 +178,12 @@ class Lockdown(commands.Cog):
 
         for channel in interaction.guild.channels:
             try:
-                await lock_channel(channel, locked=True, unaffected_role=unaffected_role, guild=interaction.guild)
+                await lock_channel(
+                    channel,
+                    locked=True,
+                    unaffected_role=unaffected_role,
+                    guild=interaction.guild,
+                )
                 if message:
                     await send_channel_message(channel, message)
             except Exception as e:
@@ -182,7 +200,10 @@ class Lockdown(commands.Cog):
 
         await interaction.followup.send("All channels have been locked.", ephemeral=True)
 
-    @app_commands.command(name="unlockdown", description="Unlock a specific text or voice channel.")
+    @app_commands.command(
+        name="unlockdown",
+        description="Unlock a specific text or voice channel.",
+    )
     @app_commands.describe(
         channel="The channel to unlock (text or voice)",
         unaffected_role="Role to keep unaffected",
@@ -198,7 +219,12 @@ class Lockdown(commands.Cog):
     ) -> None:
         await interaction.response.defer(ephemeral=True)
 
-        await lock_channel(channel, locked=False, unaffected_role=unaffected_role, guild=interaction.guild)
+        await lock_channel(
+            channel,
+            locked=False,
+            unaffected_role=unaffected_role,
+            guild=interaction.guild,
+        )
 
         if message:
             await send_channel_message(channel, message)
@@ -214,7 +240,10 @@ class Lockdown(commands.Cog):
 
         await interaction.followup.send(f"{channel.mention} has been unlocked.", ephemeral=True)
 
-    @app_commands.command(name="unlockdownall", description="Unlock all text and voice channels in the server.")
+    @app_commands.command(
+        name="unlockdownall",
+        description="Unlock all text and voice channels in the server.",
+    )
     @app_commands.describe(
         unaffected_role="Role to keep unaffected",
         message="Optional message to send in all unlocked channels",
@@ -230,7 +259,12 @@ class Lockdown(commands.Cog):
 
         for channel in interaction.guild.channels:
             try:
-                await lock_channel(channel, locked=False, unaffected_role=unaffected_role, guild=interaction.guild)
+                await lock_channel(
+                    channel,
+                    locked=False,
+                    unaffected_role=unaffected_role,
+                    guild=interaction.guild,
+                )
                 if message:
                     await send_channel_message(channel, message)
             except Exception as e:

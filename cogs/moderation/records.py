@@ -171,7 +171,10 @@ class ModerationRecords(commands.Cog):
             )
 
         log.info(
-            f"History viewed for {member.id} by {interaction.user.id} in guild {interaction.guild_id}"
+            "History viewed for %s by %s in guild %s",
+            member.id,
+            interaction.user.id,
+            interaction.guild_id,
         )
 
         await interaction.followup.send(embed=embed, ephemeral=True)
@@ -192,7 +195,6 @@ class ModerationRecords(commands.Cog):
     async def removewarning(
         self, interaction: discord.Interaction, member: discord.Member
     ) -> None:
-        # NOTE: Select only 3 cols — RemoveWarningSelect expects (id, reason, timestamp)
         async with self.db.execute(
             "SELECT id, reason, timestamp FROM warnings"
             " WHERE user_id = ? AND guild_id = ? ORDER BY timestamp DESC",
@@ -206,8 +208,6 @@ class ModerationRecords(commands.Cog):
             )
             return
 
-        # FIX: use HISTORY_ROW_LIMIT instead of hardcoded 25 so the dropdown
-        # shows the same entries in the same order as /history
         await interaction.response.send_message(
             f"Select a warning to remove from {member.mention}:",
             view=views.RemoveWarningView(
@@ -236,7 +236,8 @@ class ModerationRecords(commands.Cog):
         self, interaction: discord.Interaction, member: discord.Member, note: str
     ) -> None:
         await self.db.execute(
-            "INSERT INTO mod_notes (guild_id, user_id, note, moderator_id) VALUES (?, ?, ?, ?)",
+            "INSERT INTO mod_notes (guild_id, user_id, note, moderator_id)"
+            " VALUES (?, ?, ?, ?)",
             (str(interaction.guild_id), str(member.id), note, str(interaction.user.id)),
         )
         await self.db.commit()
@@ -274,7 +275,6 @@ class ModerationRecords(commands.Cog):
     async def removenote(
         self, interaction: discord.Interaction, member: discord.Member
     ) -> None:
-        # NOTE: Select only 3 cols — RemoveNoteSelect expects (id, note, timestamp)
         async with self.db.execute(
             "SELECT id, note, timestamp FROM mod_notes"
             " WHERE user_id = ? AND guild_id = ? ORDER BY timestamp DESC",
@@ -288,8 +288,6 @@ class ModerationRecords(commands.Cog):
             )
             return
 
-        # FIX: use HISTORY_ROW_LIMIT instead of hardcoded 25 so the dropdown
-        # shows the same entries in the same order as /history
         await interaction.response.send_message(
             f"Select a note to remove from {member.mention}'s record:",
             view=views.RemoveNoteView(

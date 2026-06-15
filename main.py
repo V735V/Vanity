@@ -26,7 +26,6 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 load_dotenv()
 
-# Try up to 3 times to connect to the database before giving up.
 DB_MAX_RETRIES = 3
 DB_RETRY_COOLDOWN = 2.0
 
@@ -155,7 +154,6 @@ async def main():
         try:
             await bot.start(token)
         finally:
-            # Close the database connection cleanly when the bot shuts down.
             if bot.db:
                 await close_db(bot.db)
 

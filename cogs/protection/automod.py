@@ -13,8 +13,8 @@ from discord.ext import commands
 
 from utils.cases import create_case
 from utils.colors import DANGER_COLOR_VALUE, SUCCESS_COLOR_VALUE
-from utils.server_settings import get_mod_log_channel_id
 from utils.db import log_mod_action
+from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +40,13 @@ def _get_punishment_choices():
             app_commands.Choice(name="Ban", value="ban"),
             app_commands.Choice(name="Mute", value="mute"),
         ]
-    return [app_commands.Choice(name=p.get("name", p.get("value", "Unknown")), value=p.get("value", "")) for p in punishments]
+    return [
+        app_commands.Choice(
+            name=punishment.get("name", punishment.get("value", "Unknown")),
+            value=punishment.get("value", ""),
+        )
+        for punishment in punishments
+    ]
 
 
 def _get_mute_duration_choices():
@@ -57,21 +63,24 @@ def _get_mute_duration_choices():
             app_commands.Choice(name="1 day", value=86400),
             app_commands.Choice(name="1 week", value=604800),
         ]
-    return [app_commands.Choice(name=d.get("name", f"{d.get('seconds', 0)}s"), value=d.get("seconds", 0)) for d in durations]
+    return [
+        app_commands.Choice(
+            name=duration.get("name", f"{duration.get('seconds', 0)}s"),
+            value=duration.get("seconds", 0),
+        )
+        for duration in durations
+    ]
 
 
 PUNISHMENT_CHOICES = _get_punishment_choices()
 MUTE_DURATION_CHOICES = _get_mute_duration_choices()
 
-# Human-readable mute duration labels keyed by seconds
 _MUTE_LABELS: dict[int, str] = {c.value: c.name for c in MUTE_DURATION_CHOICES}
 
-# Load colors from YAML
 colors = _CONFIG.get("colors", {})
 COLOUR_AUTOMOD = discord.Color(colors.get("automod", DANGER_COLOR_VALUE))
 COLOUR_OK = discord.Color(colors.get("success", SUCCESS_COLOR_VALUE))
 
-# Load DM templates
 _dm_config = _CONFIG.get("punishment_dm", {})
 PUNISHMENT_TITLES = {
     "kick": _dm_config.get("kick", {}).get("title", "You Have Been Kicked"),
@@ -79,50 +88,77 @@ PUNISHMENT_TITLES = {
     "mute": _dm_config.get("mute", {}).get("title", "You Have Been Muted"),
 }
 PUNISHMENT_FOOTERS = {
-    "kick": _dm_config.get("kick", {}).get("footer", "You may rejoin the server but please follow the rules."),
-    "ban": _dm_config.get("ban", {}).get("footer", "If you think this was a mistake, please submit an appeal."),
-    "mute": _dm_config.get("mute", {}).get("footer", "Please use the correct channels to avoid further action."),
+    "kick": _dm_config.get("kick", {}).get(
+        "footer", "You may rejoin the server but please follow the rules."
+    ),
+    "ban": _dm_config.get("ban", {}).get(
+        "footer", "If you think this was a mistake, please submit an appeal."
+    ),
+    "mute": _dm_config.get("mute", {}).get(
+        "footer", "Please use the correct channels to avoid further action."
+    ),
 }
-DEFAULT_DM_MESSAGE = _CONFIG.get("default_dm_message", "Your message in **{server_name}** was removed because #{channel_name} is a read-only channel.")
+DEFAULT_DM_MESSAGE = _CONFIG.get(
+    "default_dm_message",
+    "Your message in **{server_name}** was removed because "
+    "#{channel_name} is a read-only channel.",
+)
 
-# Load log titles
 LOG_TITLES = _CONFIG.get("log_titles", {})
 TITLE_RESTRICTED = LOG_TITLES.get("channel_restricted", "Channel Restricted")
 TITLE_UPDATED = LOG_TITLES.get("channel_updated", "Channel Updated")
 TITLE_UNRESTRICTED = LOG_TITLES.get("channel_unrestricted", "Channel Unrestricted")
 TITLE_AUTOMOD_ACTION = LOG_TITLES.get("automod_action", "Automod Action")
 
-# Load modal placeholders
 MODAL = _CONFIG.get("modal", {})
 MODAL_TITLE_RESTRICT = MODAL.get("title_restrict", "Restrict: #{channel_name}")
 MODAL_TITLE_UPDATE = MODAL.get("title_update", "Update: #{channel_name}")
 PUNISHMENT_LABEL = MODAL.get("punishment_label", "Punishment")
 PUNISHMENT_PLACEHOLDER = MODAL.get("punishment_placeholder", "kick  |  ban  |  mute")
 MUTE_DURATION_LABEL = MODAL.get("mute_duration_label", "Mute duration in seconds (only if mute)")
-MUTE_DURATION_PLACEHOLDER = MODAL.get("mute_duration_placeholder", "e.g. 3600 for 1 hour — leave blank if kick or ban")
+MUTE_DURATION_PLACEHOLDER = MODAL.get(
+    "mute_duration_placeholder",
+    "e.g. 3600 for 1 hour; leave blank if kick or ban",
+)
 DM_MESSAGE_LABEL = MODAL.get("dm_message_label", "DM message to send the member")
-DM_MESSAGE_PLACEHOLDER = MODAL.get("dm_message_placeholder", "e.g. You sent a message in a read-only channel and have been kicked.")
+DM_MESSAGE_PLACEHOLDER = MODAL.get(
+    "dm_message_placeholder",
+    "e.g. You sent a message in a read-only channel and have been kicked.",
+)
 
-# Load response messages
 RESPONSES = _CONFIG.get("responses", {})
-MSG_ALREADY_RESTRICTED = RESPONSES.get("already_restricted", "{channel} is already restricted. Use `/automod setpunishment` to update its config.")
+MSG_ALREADY_RESTRICTED = RESPONSES.get(
+    "already_restricted",
+    "{channel} is already restricted. Use `/automod setpunishment` to update its config.",
+)
 MSG_NOT_RESTRICTED = RESPONSES.get("not_restricted", "{channel} is not currently restricted.")
 MSG_UNRESTRICTED_SUCCESS = RESPONSES.get("unrestricted_success", "{channel} has been unrestricted.")
 MSG_RESTRICTED_SUCCESS = RESPONSES.get("restricted_success", "{channel} has been restricted.")
 MSG_UPDATED_SUCCESS = RESPONSES.get("updated_success", "{channel} has been updated.")
-MSG_INVALID_PUNISHMENT = RESPONSES.get("invalid_punishment", "Invalid punishment. Please enter `kick`, `ban`, or `mute`.")
-MSG_MISSING_MUTE_DURATION = RESPONSES.get("missing_mute_duration", "You must provide a mute duration in seconds when punishment is `mute`.")
-MSG_INVALID_MUTE_DURATION = RESPONSES.get("invalid_mute_duration", "Mute duration must be a positive integer (seconds).")
+MSG_INVALID_PUNISHMENT = RESPONSES.get(
+    "invalid_punishment",
+    "Invalid punishment. Please enter `kick`, `ban`, or `mute`.",
+)
+MSG_MISSING_MUTE_DURATION = RESPONSES.get(
+    "missing_mute_duration",
+    "You must provide a mute duration in seconds when punishment is `mute`.",
+)
+MSG_INVALID_MUTE_DURATION = RESPONSES.get(
+    "invalid_mute_duration",
+    "Mute duration must be a positive integer (seconds).",
+)
 MSG_NO_CHANNELS = RESPONSES.get("no_channels", "No channels are currently restricted.")
 
-# Load error messages
 ERRORS = _CONFIG.get("errors", {})
-ERR_DELETE_FAILED = ERRORS.get("delete_failed", "Could not delete message in restricted channel: {error}")
-ERR_PUNISHMENT_FAILED = ERRORS.get("punishment_failed", "Missing permissions to {punishment} {member}")
+ERR_DELETE_FAILED = ERRORS.get(
+    "delete_failed", "Could not delete message in restricted channel: {error}"
+)
+ERR_PUNISHMENT_FAILED = ERRORS.get(
+    "punishment_failed", "Missing permissions to {punishment} {member}"
+)
 ERR_LOG_SEND_FAILED = ERRORS.get("log_send_failed", "Failed to send automod log embed: {error}")
 
 
-# Maps (channel_id: int, guild_id: int) → row dict so on_message never queries DB.
 class _Cache:
     def __init__(self) -> None:
         self._data: dict[tuple[int, int], dict] = {}
@@ -132,9 +168,9 @@ class _Cache:
         for row in rows:
             key = (int(row[0]), int(row[1]))
             self._data[key] = {
-                "punishment":    row[2],
+                "punishment": row[2],
                 "mute_duration": row[3],
-                "dm_message":    row[4],
+                "dm_message": row[4],
             }
 
     def get(self, channel_id: int, guild_id: int) -> dict | None:
@@ -343,8 +379,17 @@ class Automod(commands.Cog):
                 timestamp=discord.utils.utcnow(),
             )
             dm_embed.add_field(name="Server", value=guild.name, inline=True)
-            dm_embed.add_field(name="Channel", value=f"#{message.channel.name}", inline=True)
-            dm_embed.set_footer(text=PUNISHMENT_FOOTERS.get(punishment, "Please follow the server rules."))
+            dm_embed.add_field(
+                name="Channel",
+                value=f"#{message.channel.name}",
+                inline=True,
+            )
+            dm_embed.set_footer(
+                text=PUNISHMENT_FOOTERS.get(
+                    punishment,
+                    "Please follow the server rules.",
+                )
+            )
             await member.send(embed=dm_embed)
         except (discord.Forbidden, discord.HTTPException):
             pass
@@ -363,7 +408,12 @@ class Automod(commands.Cog):
                 await member.timeout(timedelta(seconds=mute_duration), reason=reason)
                 punishment_applied = True
         except discord.Forbidden:
-            log.warning(ERR_PUNISHMENT_FAILED.format(punishment=punishment, member=member))
+            log.warning(
+                ERR_PUNISHMENT_FAILED.format(
+                    punishment=punishment,
+                    member=member,
+                )
+            )
         except discord.HTTPException as exc:
             log.warning("Failed to apply punishment to %s: %s", member, exc)
 
@@ -418,21 +468,40 @@ class Automod(commands.Cog):
                 color=COLOUR_AUTOMOD,
                 timestamp=discord.utils.utcnow(),
             )
-            embed.add_field(name="Member", value=f"{member.mention} (`{member.id}`)", inline=False)
-            embed.add_field(name="Channel", value=f"<#{message.channel.id}>", inline=True)
+            embed.add_field(
+                name="Member",
+                value=f"{member.mention} (`{member.id}`)",
+                inline=False,
+            )
+            embed.add_field(
+                name="Channel",
+                value=f"<#{message.channel.id}>",
+                inline=True,
+            )
             embed.add_field(
                 name="Punishment",
                 value=punishment.title()
-                + (f" · {_MUTE_LABELS.get(mute_duration, f'{mute_duration}s')}"
-                   if mute_duration else ""),
+                + (
+                    f" | {_MUTE_LABELS.get(mute_duration, f'{mute_duration}s')}"
+                    if mute_duration
+                    else ""
+                ),
                 inline=True,
             )
-            embed.add_field(name="Message Content", value=message.content[:500] or "*[no text content]*", inline=False)
+            embed.add_field(
+                name="Message Content",
+                value=message.content[:500] or "*[no text content]*",
+                inline=False,
+            )
             if case_number is not None:
                 embed.add_field(name="Case", value=f"`#{case_number}`", inline=False)
             if punishment in ("kick", "ban"):
-                embed.add_field(name="Server Purge", value="All messages from this member were deleted across every channel.", inline=False)
-            embed.set_footer(text="Automod · Restricted Channel")
+                embed.add_field(
+                    name="Server Purge",
+                    value="All messages from this member were deleted across every channel.",
+                    inline=False,
+                )
+            embed.set_footer(text="Automod | Restricted Channel")
             try:
                 await log_channel.send(embed=embed)
             except discord.HTTPException:
@@ -444,21 +513,41 @@ class Automod(commands.Cog):
         default_permissions=discord.Permissions(administrator=True),
     )
 
-    @automod_group.command(name="restrict", description="Mark a channel as restricted — non-staff messages trigger punishment.")
+    @automod_group.command(
+        name="restrict",
+        description="Mark a channel as restricted; non-staff messages trigger punishment.",
+    )
     @app_commands.describe(channel="The channel to restrict")
-    async def restrict(self, interaction: discord.Interaction, channel: discord.TextChannel) -> None:
+    async def restrict(
+        self,
+        interaction: discord.Interaction,
+        channel: discord.TextChannel,
+    ) -> None:
         existing = _cache.get(channel.id, interaction.guild_id)
         if existing:
-            await interaction.response.send_message(MSG_ALREADY_RESTRICTED.format(channel=channel.mention), ephemeral=True)
+            await interaction.response.send_message(
+                MSG_ALREADY_RESTRICTED.format(channel=channel.mention),
+                ephemeral=True,
+            )
             return
         await interaction.response.send_modal(RestrictModal(channel, self.db, update=False))
 
-    @automod_group.command(name="unrestrict", description="Remove a channel from the restricted list.")
+    @automod_group.command(
+        name="unrestrict",
+        description="Remove a channel from the restricted list.",
+    )
     @app_commands.describe(channel="The channel to unrestrict")
-    async def unrestrict(self, interaction: discord.Interaction, channel: discord.TextChannel) -> None:
+    async def unrestrict(
+        self,
+        interaction: discord.Interaction,
+        channel: discord.TextChannel,
+    ) -> None:
         existing = _cache.get(channel.id, interaction.guild_id)
         if not existing:
-            await interaction.response.send_message(MSG_NOT_RESTRICTED.format(channel=channel.mention), ephemeral=True)
+            await interaction.response.send_message(
+                MSG_NOT_RESTRICTED.format(channel=channel.mention),
+                ephemeral=True,
+            )
             return
 
         await self.db.execute(
@@ -472,7 +561,11 @@ class Automod(commands.Cog):
             get_mod_log_channel_id(interaction.guild_id)
         )
         if log_channel:
-            embed = discord.Embed(title=TITLE_UNRESTRICTED, color=COLOUR_OK, timestamp=discord.utils.utcnow())
+            embed = discord.Embed(
+                title=TITLE_UNRESTRICTED,
+                color=COLOUR_OK,
+                timestamp=discord.utils.utcnow(),
+            )
             embed.add_field(name="Channel", value=channel.mention, inline=False)
             embed.add_field(name="Removed by", value=interaction.user.mention, inline=False)
             try:
@@ -480,18 +573,36 @@ class Automod(commands.Cog):
             except discord.HTTPException:
                 pass
 
-        await interaction.response.send_message(f"{MSG_UNRESTRICTED_SUCCESS.format(channel=channel.mention)}", ephemeral=True)
+        await interaction.response.send_message(
+            MSG_UNRESTRICTED_SUCCESS.format(channel=channel.mention),
+            ephemeral=True,
+        )
 
-    @automod_group.command(name="setpunishment", description="Update the punishment and DM message for a restricted channel.")
+    @automod_group.command(
+        name="setpunishment",
+        description="Update the punishment and DM message for a restricted channel.",
+    )
     @app_commands.describe(channel="The restricted channel to update")
-    async def setpunishment(self, interaction: discord.Interaction, channel: discord.TextChannel) -> None:
+    async def setpunishment(
+        self,
+        interaction: discord.Interaction,
+        channel: discord.TextChannel,
+    ) -> None:
         existing = _cache.get(channel.id, interaction.guild_id)
         if not existing:
-            await interaction.response.send_message(MSG_NOT_RESTRICTED.format(channel=channel.mention), ephemeral=True)
+            await interaction.response.send_message(
+                MSG_NOT_RESTRICTED.format(channel=channel.mention),
+                ephemeral=True,
+            )
             return
-        await interaction.response.send_modal(RestrictModal(channel, self.db, update=True, existing=existing))
+        await interaction.response.send_modal(
+            RestrictModal(channel, self.db, update=True, existing=existing)
+        )
 
-    @automod_group.command(name="list", description="View all restricted channels and their current config.")
+    @automod_group.command(
+        name="list",
+        description="View all restricted channels and their current config.",
+    )
     async def list_restricted(self, interaction: discord.Interaction) -> None:
         entries = _cache.all_for_guild(interaction.guild_id)
 
@@ -511,10 +622,20 @@ class Automod(commands.Cog):
             mute_duration = data["mute_duration"]
             dm_message = data["dm_message"] or "*default*"
 
-            duration_str = f" · {_MUTE_LABELS.get(mute_duration, f'{mute_duration}s')}" if mute_duration else ""
+            duration_str = (
+                f" | {_MUTE_LABELS.get(mute_duration, f'{mute_duration}s')}"
+                if mute_duration
+                else ""
+            )
+            shortened_dm = dm_message[:120]
+            if len(dm_message) > 120:
+                shortened_dm += "..."
             embed.add_field(
                 name=f"<#{channel_id}>",
-                value=f"**Punishment:** {punishment}{duration_str}\n**DM:** {dm_message[:120]}{'…' if len(dm_message) > 120 else ''}",
+                value=(
+                    f"**Punishment:** {punishment}{duration_str}\n"
+                    f"**DM:** {shortened_dm}"
+                ),
                 inline=False,
             )
 

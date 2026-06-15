@@ -1,9 +1,12 @@
 from __future__ import annotations
+
 import logging
 from datetime import datetime, timedelta, timezone
+
 import discord
 from discord import app_commands
 from discord.ext import commands
+
 from . import shared
 
 log = logging.getLogger(__name__)
@@ -40,7 +43,9 @@ class ModerationPurgeSpam(commands.Cog):
 
     @app_commands.command(
         name="purgespam",
-        description="Delete all messages from a member or bot across the server within a time range.",
+        description=(
+            "Delete messages from a member or bot across the server within a time range."
+        ),
     )
     @app_commands.default_permissions(manage_messages=True)
     @app_commands.checks.has_permissions(manage_messages=True)
@@ -62,6 +67,7 @@ class ModerationPurgeSpam(commands.Cog):
 
         for channel in interaction.guild.text_channels:
             try:
+
                 def check(message: discord.Message) -> bool:
                     return message.author == member and not message.pinned
 
@@ -79,19 +85,30 @@ class ModerationPurgeSpam(commands.Cog):
             color=shared.COLOUR_PURGE,
             timestamp=discord.utils.utcnow(),
         )
-        log_embed.add_field(name="Moderator", value=interaction.user.mention, inline=False)
+        log_embed.add_field(
+            name="Moderator",
+            value=interaction.user.mention,
+            inline=False,
+        )
         log_embed.add_field(name="Member", value=member.mention, inline=False)
-        log_embed.add_field(name="Messages Deleted", value=str(total_deleted), inline=True)
+        log_embed.add_field(
+            name="Messages Deleted",
+            value=str(total_deleted),
+            inline=True,
+        )
 
         await shared.send_log(self.bot, log_embed, interaction.guild_id)
 
         await interaction.followup.send(
-            f"Deleted {total_deleted} message(s) from {member.mention} across {len(channels_affected)} channel(s).",
+            f"Deleted {total_deleted} message(s) from {member.mention} across "
+            f"{len(channels_affected)} channel(s).",
             ephemeral=True,
         )
 
     @purgespam.error
-    async def purgespam_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
+    async def purgespam_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
         if isinstance(error, app_commands.MissingPermissions):
             await interaction.response.send_message(
                 "You don't have permission to purge messages!", ephemeral=True

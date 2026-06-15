@@ -11,7 +11,7 @@ from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
 
-# Load configuration from YAML
+
 def _load_mod_config():
     yaml_path = Path(__file__).parent.parent.parent / "resources" / "moderation.yaml"
     if yaml_path.exists():
@@ -19,31 +19,32 @@ def _load_mod_config():
             return yaml.safe_load(f)
     return {}
 
+
 _CONFIG = _load_mod_config()
 
-# Constants (can be overridden by YAML)
 FIELD_VALUE_LIMIT = _CONFIG.get("field_value_limit", 1024)
 HISTORY_ROW_LIMIT = _CONFIG.get("history_row_limit", 15)
 WARN_ACTION_LIMIT = _CONFIG.get("warning_action_limit", 3)
 
-# Colors from YAML or defaults
+
 def _get_color(hex_value):
-    """Convert hex string like '0xDCC6F7' to discord.Color"""
+    """Convert a hexadecimal color string to a Discord color."""
     if isinstance(hex_value, str) and hex_value.startswith("0x"):
         return discord.Color(int(hex_value, 16))
     return discord.Color(hex_value) if hex_value else SIGNATURE_COLOR
 
+
 color_config = _CONFIG.get("colors", {})
-COLOUR_WARN   = _get_color(color_config.get("warn", 0xFFA500))
-COLOUR_KICK   = _get_color(color_config.get("kick", 0xFF0000))
-COLOUR_BAN    = _get_color(color_config.get("ban", 0xFF0000))
-COLOUR_MUTE   = _get_color(color_config.get("mute", 0xFFA500))
-COLOUR_PURGE  = _get_color(color_config.get("purge", 0xFF0000))
-COLOUR_UNBAN  = _get_color(color_config.get("unban", 0x2ECC71))
+COLOUR_WARN = _get_color(color_config.get("warn", 0xFFA500))
+COLOUR_KICK = _get_color(color_config.get("kick", 0xFF0000))
+COLOUR_BAN = _get_color(color_config.get("ban", 0xFF0000))
+COLOUR_MUTE = _get_color(color_config.get("mute", 0xFFA500))
+COLOUR_PURGE = _get_color(color_config.get("purge", 0xFF0000))
+COLOUR_UNBAN = _get_color(color_config.get("unban", 0x2ECC71))
 COLOUR_UNMUTE = _get_color(color_config.get("unmute", 0x2ECC71))
 COLOUR_REMOVE = _get_color(color_config.get("remove", 0x2ECC71))
-COLOUR_NOTE   = _get_color(color_config.get("note", SIGNATURE_COLOR_VALUE))
-COLOUR_HIST   = _get_color(color_config.get("history", SIGNATURE_COLOR_VALUE))
+COLOUR_NOTE = _get_color(color_config.get("note", SIGNATURE_COLOR_VALUE))
+COLOUR_HIST = _get_color(color_config.get("history", SIGNATURE_COLOR_VALUE))
 
 
 def hierarchy_error(interaction: discord.Interaction, member: discord.Member) -> str | None:
@@ -93,7 +94,8 @@ async def log_mod_action(
 ) -> None:
     """Log a moderation action to the database."""
     await db.execute(
-        "INSERT INTO mod_actions (user_id, guild_id, action, reason, moderator_id) VALUES (?, ?, ?, ?, ?)",
+        "INSERT INTO mod_actions (user_id, guild_id, action, reason, moderator_id)"
+        " VALUES (?, ?, ?, ?, ?)",
         (user_id, guild_id, action, reason, mod_id),
     )
     await db.commit()

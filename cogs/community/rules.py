@@ -78,7 +78,8 @@ class Rules(commands.Cog):
         added_by = str(interaction.user.id)
         try:
             await self.db.execute(
-                "INSERT INTO rules (rule_number, rule_text, guild_id, added_by) VALUES (?, ?, ?, ?)",
+                "INSERT INTO rules (rule_number, rule_text, guild_id, added_by)"
+                " VALUES (?, ?, ?, ?)",
                 (number, text, guild_id, added_by),
             )
             await self.db.commit()
@@ -121,7 +122,10 @@ class Rules(commands.Cog):
             f"Rule {number} has been updated.", ephemeral=True
         )
 
-    @app_commands.command(name="setrulerole", description="Set a role that is allowed to use rule commands.")
+    @app_commands.command(
+        name="setrulerole",
+        description="Set a role that is allowed to use rule commands.",
+    )
     @app_commands.describe(role="The role to allow")
     @app_commands.default_permissions(administrator=True)
     async def setrulerole(
@@ -139,7 +143,10 @@ class Rules(commands.Cog):
             f"{role.name} can now use rule commands.", ephemeral=True
         )
 
-    @app_commands.command(name="removerulerole", description="Remove a role from rule command access.")
+    @app_commands.command(
+        name="removerulerole",
+        description="Remove a role from rule command access.",
+    )
     @app_commands.describe(role="The role to remove")
     @app_commands.default_permissions(administrator=True)
     async def removerulerole(

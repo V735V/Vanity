@@ -507,7 +507,10 @@ class EventLogging(commands.Cog):
         if before.name != after.name:
             changes.append(f"Name: `{before.name}` -> `{after.name}`")
         if before.category != after.category:
-            changes.append(f"Category: {_channel_name(before.category)} -> {_channel_name(after.category)}")
+            changes.append(
+                f"Category: {_channel_name(before.category)} -> "
+                f"{_channel_name(after.category)}"
+            )
         if before.overwrites != after.overwrites:
             changes.append("Permission overwrites updated")
         for attribute, label, suffix in [
@@ -547,7 +550,10 @@ class EventLogging(commands.Cog):
             _color("role", SIGNATURE_COLOR_VALUE),
         )
         embed.description = f"{role.mention} (`{role.id}`)"
-        embed.add_field(name="Permissions", value=_clip(", ".join(name for name, enabled in role.permissions if enabled)))
+        embed.add_field(
+            name="Permissions",
+            value=_clip(", ".join(name for name, enabled in role.permissions if enabled)),
+        )
         await self._add_audit(embed, role.guild, _audit_actions("role_create"), target_id=role.id)
         await self._send(role.guild, "role", embed)
 
@@ -594,12 +600,30 @@ class EventLogging(commands.Cog):
         guild = invite.guild
         if not isinstance(guild, discord.Guild) or not event_enabled(guild.id, "invite"):
             return
-        embed = self._embed(_title("invite_created", "Invite Created"), _color("server", SIGNATURE_COLOR_VALUE))
+        embed = self._embed(
+            _title("invite_created", "Invite Created"),
+            _color("server", SIGNATURE_COLOR_VALUE),
+        )
         embed.add_field(name="Code", value=f"`{invite.code}`")
-        embed.add_field(name="Channel", value=getattr(invite.channel, "mention", str(invite.channel)))
-        embed.add_field(name="Expires", value=discord.utils.format_dt(invite.expires_at, style="R") if invite.expires_at else "Never")
+        embed.add_field(
+            name="Channel",
+            value=getattr(invite.channel, "mention", str(invite.channel)),
+        )
+        embed.add_field(
+            name="Expires",
+            value=(
+                discord.utils.format_dt(invite.expires_at, style="R")
+                if invite.expires_at
+                else "Never"
+            ),
+        )
         embed.add_field(name="Maximum Uses", value=str(invite.max_uses or "Unlimited"))
-        await self._add_audit(embed, guild, _audit_actions("invite_create"), target_code=invite.code)
+        await self._add_audit(
+            embed,
+            guild,
+            _audit_actions("invite_create"),
+            target_code=invite.code,
+        )
         await self._send(guild, "server", embed)
 
     @commands.Cog.listener()
@@ -607,10 +631,21 @@ class EventLogging(commands.Cog):
         guild = invite.guild
         if not isinstance(guild, discord.Guild) or not event_enabled(guild.id, "invite"):
             return
-        embed = self._embed(_title("invite_deleted", "Invite Deleted"), _color("server", SIGNATURE_COLOR_VALUE))
+        embed = self._embed(
+            _title("invite_deleted", "Invite Deleted"),
+            _color("server", SIGNATURE_COLOR_VALUE),
+        )
         embed.add_field(name="Code", value=f"`{invite.code}`")
-        embed.add_field(name="Channel", value=getattr(invite.channel, "mention", str(invite.channel)))
-        await self._add_audit(embed, guild, _audit_actions("invite_delete"), target_code=invite.code)
+        embed.add_field(
+            name="Channel",
+            value=getattr(invite.channel, "mention", str(invite.channel)),
+        )
+        await self._add_audit(
+            embed,
+            guild,
+            _audit_actions("invite_delete"),
+            target_code=invite.code,
+        )
         await self._send(guild, "server", embed)
 
     @commands.Cog.listener()
@@ -622,21 +657,37 @@ class EventLogging(commands.Cog):
             and discord.utils.utcnow() - thread.created_at > timedelta(seconds=30)
         ):
             return
-        embed = self._embed(_title("thread_created", "Thread Created"), _color("server", SIGNATURE_COLOR_VALUE))
+        embed = self._embed(
+            _title("thread_created", "Thread Created"),
+            _color("server", SIGNATURE_COLOR_VALUE),
+        )
         embed.add_field(name="Thread", value=_channel_name(thread))
         embed.add_field(name="Parent", value=_channel_name(thread.parent))
         embed.add_field(name="Owner", value=f"<@{thread.owner_id}>")
-        await self._add_audit(embed, thread.guild, _audit_actions("thread_create"), target_id=thread.id)
+        await self._add_audit(
+            embed,
+            thread.guild,
+            _audit_actions("thread_create"),
+            target_id=thread.id,
+        )
         await self._send(thread.guild, "server", embed)
 
     @commands.Cog.listener()
     async def on_thread_delete(self, thread: discord.Thread) -> None:
         if not event_enabled(thread.guild.id, "thread"):
             return
-        embed = self._embed(_title("thread_deleted", "Thread Deleted"), _color("server", SIGNATURE_COLOR_VALUE))
+        embed = self._embed(
+            _title("thread_deleted", "Thread Deleted"),
+            _color("server", SIGNATURE_COLOR_VALUE),
+        )
         embed.add_field(name="Thread", value=f"{thread.name} (`{thread.id}`)")
         embed.add_field(name="Parent", value=_channel_name(thread.parent))
-        await self._add_audit(embed, thread.guild, _audit_actions("thread_delete"), target_id=thread.id)
+        await self._add_audit(
+            embed,
+            thread.guild,
+            _audit_actions("thread_delete"),
+            target_id=thread.id,
+        )
         await self._send(thread.guild, "server", embed)
 
     @commands.Cog.listener()
@@ -657,10 +708,18 @@ class EventLogging(commands.Cog):
                 changes.append(f"{label}: `{old_value}` -> `{new_value}`")
         if not changes:
             return
-        embed = self._embed(_title("thread_updated", "Thread Updated"), _color("server", SIGNATURE_COLOR_VALUE))
+        embed = self._embed(
+            _title("thread_updated", "Thread Updated"),
+            _color("server", SIGNATURE_COLOR_VALUE),
+        )
         embed.description = _channel_name(after)
         embed.add_field(name="Changes", value=_clip("\n".join(changes)), inline=False)
-        await self._add_audit(embed, after.guild, _audit_actions("thread_update"), target_id=after.id)
+        await self._add_audit(
+            embed,
+            after.guild,
+            _audit_actions("thread_update"),
+            target_id=after.id,
+        )
         await self._send(after.guild, "server", embed)
 
     async def _asset_update(
@@ -687,13 +746,33 @@ class EventLogging(commands.Cog):
         ]
         if not (added or removed or updated):
             return
-        embed = self._embed(_title(title_key, f"{label} Updated"), _color("server", SIGNATURE_COLOR_VALUE))
+        embed = self._embed(
+            _title(title_key, f"{label} Updated"),
+            _color("server", SIGNATURE_COLOR_VALUE),
+        )
         if added:
-            embed.add_field(name="Added", value=_clip(", ".join(f"{item.name} (`{item.id}`)" for item in added)), inline=False)
+            embed.add_field(
+                name="Added",
+                value=_clip(", ".join(f"{item.name} (`{item.id}`)" for item in added)),
+                inline=False,
+            )
         if removed:
-            embed.add_field(name="Removed", value=_clip(", ".join(f"{item.name} (`{item.id}`)" for item in removed)), inline=False)
+            embed.add_field(
+                name="Removed",
+                value=_clip(", ".join(f"{item.name} (`{item.id}`)" for item in removed)),
+                inline=False,
+            )
         if updated:
-            embed.add_field(name="Renamed", value=_clip(", ".join(f"{before_by_id[item.id].name} -> {item.name}" for item in updated)), inline=False)
+            embed.add_field(
+                name="Renamed",
+                value=_clip(
+                    ", ".join(
+                        f"{before_by_id[item.id].name} -> {item.name}"
+                        for item in updated
+                    )
+                ),
+                inline=False,
+            )
         action_name = f"{audit_prefix}_{'create' if added else 'delete' if removed else 'update'}"
         target = (added or removed or updated)[0]
         await self._add_audit(embed, guild, _audit_actions(action_name), target_id=target.id)
@@ -766,7 +845,10 @@ class EventLogging(commands.Cog):
             changes.append("Server banner updated")
         if not changes:
             return
-        embed = self._embed(_title("server_updated", "Server Updated"), _color("server", SIGNATURE_COLOR_VALUE))
+        embed = self._embed(
+            _title("server_updated", "Server Updated"),
+            _color("server", SIGNATURE_COLOR_VALUE),
+        )
         embed.add_field(name="Changes", value=_clip("\n".join(changes)), inline=False)
         await self._add_audit(embed, after, _audit_actions("guild_update"), target_id=after.id)
         await self._send(after, "server", embed)
@@ -780,8 +862,17 @@ class EventLogging(commands.Cog):
         interaction: discord.Interaction,
         event: app_commands.Choice[str],
     ) -> None:
-        await set_event_filter(self.db, interaction.guild_id, event.value, False, interaction.user.id)
-        await interaction.response.send_message(f"{event.name} event logs disabled.", ephemeral=True)
+        await set_event_filter(
+            self.db,
+            interaction.guild_id,
+            event.value,
+            False,
+            interaction.user.id,
+        )
+        await interaction.response.send_message(
+            f"{event.name} event logs disabled.",
+            ephemeral=True,
+        )
 
     @eventlogs_group.command(name="enable", description="Enable an event log type.")
     @app_commands.guild_only()
@@ -792,7 +883,13 @@ class EventLogging(commands.Cog):
         interaction: discord.Interaction,
         event: app_commands.Choice[str],
     ) -> None:
-        await set_event_filter(self.db, interaction.guild_id, event.value, True, interaction.user.id)
+        await set_event_filter(
+            self.db,
+            interaction.guild_id,
+            event.value,
+            True,
+            interaction.user.id,
+        )
         await interaction.response.send_message(f"{event.name} event logs enabled.", ephemeral=True)
 
     @eventlogs_group.command(name="status", description="Show enabled and disabled event logs.")

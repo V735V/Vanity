@@ -251,8 +251,7 @@ class RemoveWarningSelect(discord.ui.Select):
     ) -> None:
         self.member = member
         self.db = db
-        # FIX: store db_id -> display_idx so the audit log references the same
-        # number (#1, #2...) that the moderator saw in the dropdown and /history
+        # Keep audit log numbering consistent with the dropdown and /history.
         self.idx_map: dict[int, int] = {}
         options = []
         for idx, (w_id, reason, timestamp) in enumerate(warnings, start=1):
@@ -283,8 +282,6 @@ class RemoveWarningSelect(discord.ui.Select):
         warning_id = int(self.values[0])
         uid, gid = str(self.member.id), str(interaction.guild_id)
 
-        # FIX: use display_idx (e.g. #1) instead of the raw db id (e.g. #47)
-        # so the log channel number matches what the moderator selected
         display_idx = self.idx_map.get(warning_id, warning_id)
 
         async with self.db.execute(
@@ -352,8 +349,7 @@ class RemoveNoteSelect(discord.ui.Select):
     ) -> None:
         self.member = member
         self.db = db
-        # FIX: store db_id -> display_idx so the audit log references the same
-        # number (#1, #2...) that the moderator saw in the dropdown and /history
+        # Keep audit log numbering consistent with the dropdown and /history.
         self.idx_map: dict[int, int] = {}
         options = []
         for idx, (n_id, note, timestamp) in enumerate(notes, start=1):
@@ -384,8 +380,6 @@ class RemoveNoteSelect(discord.ui.Select):
         note_id = int(self.values[0])
         uid, gid = str(self.member.id), str(interaction.guild_id)
 
-        # FIX: use display_idx (e.g. #1) instead of the raw db id (e.g. #47)
-        # so the log channel number matches what the moderator selected
         display_idx = self.idx_map.get(note_id, note_id)
 
         async with self.db.execute(

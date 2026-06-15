@@ -1,4 +1,5 @@
 import logging
+
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -10,7 +11,7 @@ log = logging.getLogger(__name__)
 
 class ModerationPurge(commands.Cog):
     """Commands for purging messages."""
-    
+
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
@@ -56,15 +57,15 @@ class ModerationPurge(commands.Cog):
         def check(message: discord.Message) -> bool:
             if message.pinned:
                 return False
-            
+
             if member is not None and message.author != member:
                 return False
-            
+
             if message.author.bot:
                 if message.author == interaction.client.user:
                     return True
                 return include_bots
-            
+
             return True
 
         try:
@@ -76,13 +77,13 @@ class ModerationPurge(commands.Cog):
             )
             return
         except discord.HTTPException as exc:
-            await interaction.followup.send(
-                f"Purge failed: {exc}", ephemeral=True
-            )
+            await interaction.followup.send(f"Purge failed: {exc}", ephemeral=True)
             return
 
         log_embed = discord.Embed(
-            title="Messages Purged", color=shared.COLOUR_PURGE, timestamp=discord.utils.utcnow()
+            title="Messages Purged",
+            color=shared.COLOUR_PURGE,
+            timestamp=discord.utils.utcnow(),
         )
         log_embed.add_field(name="Channel", value=target_channel.mention, inline=False)
         log_embed.add_field(name="Moderator", value=interaction.user.mention, inline=False)
@@ -101,7 +102,9 @@ class ModerationPurge(commands.Cog):
         )
 
     @purge.error
-    async def purge_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
+    async def purge_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
         if isinstance(error, app_commands.MissingPermissions):
             await self._perm_error(interaction, "purge messages")
 

@@ -5,28 +5,26 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from . import shared
-from . import views
+from . import shared, views
 
 log = logging.getLogger(__name__)
 
-# Mute duration choices
 MUTE_DURATION_CHOICES = [
     app_commands.Choice(name="60 seconds", value=60),
-    app_commands.Choice(name="5 minutes",  value=300),
+    app_commands.Choice(name="5 minutes", value=300),
     app_commands.Choice(name="10 minutes", value=600),
     app_commands.Choice(name="30 minutes", value=1_800),
-    app_commands.Choice(name="1 hour",     value=3_600),
-    app_commands.Choice(name="6 hours",    value=21_600),
-    app_commands.Choice(name="12 hours",   value=43_200),
-    app_commands.Choice(name="1 day",      value=86_400),
-    app_commands.Choice(name="1 week",     value=604_800),
+    app_commands.Choice(name="1 hour", value=3_600),
+    app_commands.Choice(name="6 hours", value=21_600),
+    app_commands.Choice(name="12 hours", value=43_200),
+    app_commands.Choice(name="1 day", value=86_400),
+    app_commands.Choice(name="1 week", value=604_800),
 ]
 
 
 class ModerationActions(commands.Cog):
     """Commands for taking moderation actions on members."""
-    
+
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
 
@@ -46,6 +44,21 @@ class ModerationActions(commands.Cog):
             return False
         return True
 
+    async def _handle_command_error(
+        self,
+        interaction: discord.Interaction,
+        error: app_commands.AppCommandError,
+        action: str,
+    ) -> None:
+        if isinstance(error, app_commands.MissingPermissions):
+            await self._perm_error(interaction, action)
+        elif isinstance(error, app_commands.CommandOnCooldown):
+            await interaction.response.send_message(
+                "Slow down! You can use this command again in "
+                f"{error.retry_after:.0f} seconds.",
+                ephemeral=True,
+            )
+
     @app_commands.command(name="warn", description="Warn a member")
     @app_commands.default_permissions(moderate_members=True)
     @app_commands.checks.has_permissions(moderate_members=True)
@@ -64,11 +77,11 @@ class ModerationActions(commands.Cog):
     ) -> None:
         if not await self._guard(interaction, member):
             return
-        
+
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
         existing = await shared.get_warning_count(self.db, uid, gid)
-        
+
         if existing >= shared.WARN_ACTION_LIMIT:
             view = views.WarningActionView(member, reason, self.db, evidence)
             await interaction.response.send_message(
@@ -79,7 +92,7 @@ class ModerationActions(commands.Cog):
             )
             view.message = await interaction.original_response()
             return
-        
+
         total = await shared.insert_warning(self.db, uid, gid, reason, mod_id)
         case_number = await shared.create_mod_case(
             self.db,
@@ -90,12 +103,17 @@ class ModerationActions(commands.Cog):
             moderator_id=interaction.user.id,
             evidence=evidence,
         )
-        await shared.send_dm(member, shared.dm_embed(
-            "You Have Been Warned", shared.COLOUR_WARN,
-            interaction.guild.name, reason,
-            "Please follow the server rules to avoid further action.",
-            None
-        ))
+        await shared.send_dm(
+            member,
+            shared.dm_embed(
+                "You Have Been Warned",
+                shared.COLOUR_WARN,
+                interaction.guild.name,
+                reason,
+                "Please follow the server rules to avoid further action.",
+                None,
+            ),
+        )
         await shared.send_log(
             self.bot,
             shared.log_embed(
@@ -116,14 +134,10 @@ class ModerationActions(commands.Cog):
         )
 
     @warn.error
-    async def warn_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
-        if isinstance(error, app_commands.MissingPermissions):
-            await self._perm_error(interaction, "warn members")
-        elif isinstance(error, app_commands.CommandOnCooldown):
-            await interaction.response.send_message(
-                f"Slow down! You can use this command again in {error.retry_after:.0f} seconds.",
-                ephemeral=True
-            )
+    async def warn_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
+        await self._handle_command_error(interaction, error, "warn members")
 
     @app_commands.command(name="kick", description="Kick a member from the server")
     @app_commands.default_permissions(moderate_members=True)
@@ -143,18 +157,23 @@ class ModerationActions(commands.Cog):
     ) -> None:
         if not await self._guard(interaction, member):
             return
-        
+
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
         total = await shared.get_warning_count(self.db, uid, gid)
 
-        await shared.send_dm(member, shared.dm_embed(
-            "You Have Been Kicked", shared.COLOUR_KICK,
-            interaction.guild.name, reason,
-            "You may rejoin the server but please follow the rules.",
-            None
-        ))
-        
+        await shared.send_dm(
+            member,
+            shared.dm_embed(
+                "You Have Been Kicked",
+                shared.COLOUR_KICK,
+                interaction.guild.name,
+                reason,
+                "You may rejoin the server but please follow the rules.",
+                None,
+            ),
+        )
+
         try:
             await member.kick(reason=reason)
         except discord.Forbidden:
@@ -162,7 +181,7 @@ class ModerationActions(commands.Cog):
                 "I don't have permission to kick that member.", ephemeral=True
             )
             return
-        
+
         await shared.log_mod_action(self.db, uid, gid, "Kick", reason, mod_id)
         case_number = await shared.create_mod_case(
             self.db,
@@ -192,14 +211,10 @@ class ModerationActions(commands.Cog):
         )
 
     @kick.error
-    async def kick_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
-        if isinstance(error, app_commands.MissingPermissions):
-            await self._perm_error(interaction, "kick members")
-        elif isinstance(error, app_commands.CommandOnCooldown):
-            await interaction.response.send_message(
-                f"Slow down! You can use this command again in {error.retry_after:.0f} seconds.",
-                ephemeral=True
-            )
+    async def kick_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
+        await self._handle_command_error(interaction, error, "kick members")
 
     @app_commands.command(name="ban", description="Ban a member from the server")
     @app_commands.default_permissions(moderate_members=True)
@@ -219,18 +234,24 @@ class ModerationActions(commands.Cog):
     ) -> None:
         if not await self._guard(interaction, member):
             return
-        
+
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
         total = await shared.get_warning_count(self.db, uid, gid)
 
-        await shared.send_dm(member, shared.dm_embed(
-            "You Have Been Banned", shared.COLOUR_BAN,
-            interaction.guild.name, reason,
-            "If you think this was a mistake, submit an appeal.",
-            None
-        ), view=views.appeal_view(interaction.guild_id))
-        
+        await shared.send_dm(
+            member,
+            shared.dm_embed(
+                "You Have Been Banned",
+                shared.COLOUR_BAN,
+                interaction.guild.name,
+                reason,
+                "If you think this was a mistake, submit an appeal.",
+                None,
+            ),
+            view=views.appeal_view(interaction.guild_id),
+        )
+
         try:
             await member.ban(reason=reason)
         except discord.Forbidden:
@@ -248,7 +269,7 @@ class ModerationActions(commands.Cog):
                     f"Failed to ban member: {exc}", ephemeral=True
                 )
             return
-        
+
         await shared.log_mod_action(self.db, uid, gid, "Ban", reason, mod_id)
         case_number = await shared.create_mod_case(
             self.db,
@@ -279,14 +300,10 @@ class ModerationActions(commands.Cog):
         )
 
     @ban.error
-    async def ban_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
-        if isinstance(error, app_commands.MissingPermissions):
-            await self._perm_error(interaction, "ban members")
-        elif isinstance(error, app_commands.CommandOnCooldown):
-            await interaction.response.send_message(
-                f"Slow down! You can use this command again in {error.retry_after:.0f} seconds.",
-                ephemeral=True
-            )
+    async def ban_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
+        await self._handle_command_error(interaction, error, "ban members")
 
     @app_commands.command(name="unban", description="Unban a user by their Discord ID")
     @app_commands.default_permissions(ban_members=True)
@@ -302,10 +319,11 @@ class ModerationActions(commands.Cog):
             uid_int = int(user_id)
         except ValueError:
             await interaction.response.send_message(
-                "Invalid user ID — must be a numeric Discord snowflake.", ephemeral=True
+                "Invalid user ID. It must be a numeric Discord snowflake.",
+                ephemeral=True,
             )
             return
-        
+
         try:
             user = await self.bot.fetch_user(uid_int)
             await interaction.guild.unban(user, reason=reason)
@@ -319,19 +337,31 @@ class ModerationActions(commands.Cog):
                 "I don't have permission to unban members.", ephemeral=True
             )
             return
-        
-        await shared.send_dm(user, shared.dm_embed(
-            "You Have Been Unbanned", shared.COLOUR_UNBAN,
-            interaction.guild.name, reason,
-            "You may rejoin the server using a new invite link."
-        ))
-        
-        await shared.log_mod_action(
-            self.db, user_id, str(interaction.guild_id), "Unban", reason, str(interaction.user.id)
+
+        await shared.send_dm(
+            user,
+            shared.dm_embed(
+                "You Have Been Unbanned",
+                shared.COLOUR_UNBAN,
+                interaction.guild.name,
+                reason,
+                "You may rejoin the server using a new invite link.",
+            ),
         )
-        
+
+        await shared.log_mod_action(
+            self.db,
+            user_id,
+            str(interaction.guild_id),
+            "Unban",
+            reason,
+            str(interaction.user.id),
+        )
+
         log_embed = discord.Embed(
-            title="Member Unbanned", color=shared.COLOUR_UNBAN, timestamp=discord.utils.utcnow()
+            title="Member Unbanned",
+            color=shared.COLOUR_UNBAN,
+            timestamp=discord.utils.utcnow(),
         )
         log_embed.add_field(name="User", value=f"{user} ({user.id})", inline=False)
         log_embed.add_field(name="Reason", value=reason, inline=False)
@@ -342,9 +372,10 @@ class ModerationActions(commands.Cog):
         )
 
     @unban.error
-    async def unban_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
-        if isinstance(error, app_commands.MissingPermissions):
-            await self._perm_error(interaction, "unban members")
+    async def unban_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
+        await self._handle_command_error(interaction, error, "unban members")
 
     @app_commands.command(name="mute", description="Timeout (mute) a member for a set duration")
     @app_commands.default_permissions(moderate_members=True)
@@ -367,10 +398,10 @@ class ModerationActions(commands.Cog):
     ) -> None:
         if not await self._guard(interaction, member):
             return
-        
+
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
-        
+
         expires_at = discord.utils.utcnow() + timedelta(seconds=duration.value)
         try:
             await member.timeout(expires_at, reason=reason)
@@ -384,14 +415,26 @@ class ModerationActions(commands.Cog):
                 f"Failed to timeout member: {exc}", ephemeral=True
             )
             return
-        
-        await shared.send_dm(member, shared.dm_embed(
-            "You Have Been Muted", shared.COLOUR_MUTE,
-            interaction.guild.name, reason,
-            "Please follow the server rules to avoid further action.",
-            [("Duration", duration.name)],
-        ))
-        await shared.log_mod_action(self.db, uid, gid, f"Mute ({duration.name})", reason, mod_id)
+
+        await shared.send_dm(
+            member,
+            shared.dm_embed(
+                "You Have Been Muted",
+                shared.COLOUR_MUTE,
+                interaction.guild.name,
+                reason,
+                "Please follow the server rules to avoid further action.",
+                [("Duration", duration.name)],
+            ),
+        )
+        await shared.log_mod_action(
+            self.db,
+            uid,
+            gid,
+            f"Mute ({duration.name})",
+            reason,
+            mod_id,
+        )
         case_number = await shared.create_mod_case(
             self.db,
             guild_id=interaction.guild_id,
@@ -422,16 +465,14 @@ class ModerationActions(commands.Cog):
         )
 
     @mute.error
-    async def mute_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
-        if isinstance(error, app_commands.MissingPermissions):
-            await self._perm_error(interaction, "mute members")
-        elif isinstance(error, app_commands.CommandOnCooldown):
-            await interaction.response.send_message(
-                f"Slow down! You can use this command again in {error.retry_after:.0f} seconds.",
-                ephemeral=True
-            )
+    async def mute_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
+        await self._handle_command_error(interaction, error, "mute members")
 
-    @app_commands.command(name="unmute", description="Remove a timeout (unmute) from a member early")
+    @app_commands.command(
+        name="unmute", description="Remove a timeout (unmute) from a member early"
+    )
     @app_commands.default_permissions(moderate_members=True)
     @app_commands.checks.has_permissions(moderate_members=True)
     @app_commands.checks.cooldown(1, 5)
@@ -444,13 +485,13 @@ class ModerationActions(commands.Cog):
     ) -> None:
         if not await self._guard(interaction, member):
             return
-        
+
         if not member.is_timed_out():
             await interaction.response.send_message(
                 f"{member.mention} is not currently muted.", ephemeral=True
             )
             return
-        
+
         try:
             await member.timeout(None, reason=reason)
         except discord.Forbidden:
@@ -458,15 +499,25 @@ class ModerationActions(commands.Cog):
                 "I don't have permission to remove that member's timeout.", ephemeral=True
             )
             return
-        
-        await shared.send_dm(member, shared.dm_embed(
-            "Your Mute Has Been Removed", shared.COLOUR_UNMUTE,
-            interaction.guild.name, reason,
-            "Please continue to follow the server rules."
-        ))
-        
+
+        await shared.send_dm(
+            member,
+            shared.dm_embed(
+                "Your Mute Has Been Removed",
+                shared.COLOUR_UNMUTE,
+                interaction.guild.name,
+                reason,
+                "Please continue to follow the server rules.",
+            ),
+        )
+
         await shared.log_mod_action(
-            self.db, str(member.id), str(interaction.guild_id), "Unmute", reason, str(interaction.user.id)
+            self.db,
+            str(member.id),
+            str(interaction.guild_id),
+            "Unmute",
+            reason,
+            str(interaction.user.id),
         )
         await shared.send_log(
             self.bot,
@@ -484,14 +535,10 @@ class ModerationActions(commands.Cog):
         )
 
     @unmute.error
-    async def unmute_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError) -> None:
-        if isinstance(error, app_commands.MissingPermissions):
-            await self._perm_error(interaction, "unmute members")
-        elif isinstance(error, app_commands.CommandOnCooldown):
-            await interaction.response.send_message(
-                f"Slow down! You can use this command again in {error.retry_after:.0f} seconds.",
-                ephemeral=True
-            )
+    async def unmute_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
+        await self._handle_command_error(interaction, error, "unmute members")
 
 
 async def setup(bot: commands.Bot) -> None:

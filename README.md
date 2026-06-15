@@ -1,299 +1,275 @@
-# Overview
+# Vanity
 
-Vanity is a Discord moderation bot. It provides a full suite of moderation tools, automated channel enforcement, permission auditing, server lockdown, rule management, event logging, and a personalized welcome system configurable through YAML files and in-server commands.
+Vanity is a multi-server Discord moderation bot built with Python, discord.py,
+and SQLite. It combines moderation workflows, numbered cases, categorized event
+logs, anti-raid protection, member verification, sticky messages, welcome DMs,
+rule management, permission audits, and server lockdown tools in one bot.
 
-# Features
+The project is designed as a portfolio-scale deployment for a small number of
+servers. Every server configures its own features through Discord, and all
+server-owned data is isolated by Discord guild ID.
 
-Moderation            | warn, kick, ban, unban, mute, unmute with DM notifications and mod log posting.
-Automod               | automatically punish members who post in restricted channels.
-Anti-raid protection  | detect join bursts, alert staff, apply slow mode, and action suspicious new accounts.
-Member verification   | persistent button verification with account-age checks and automatic role assignment.
-Permission auditing   | scan server roles, channels, and bot integrations for security issues.
-Moderation records    | warning history, mod notes, and action logs per member.
-Moderation cases      | numbered cases with evidence, notes, expiration, appeal status, and an audit trail.
-Welcome DMs           | personalized server-specific message sent to every new member on join.
-Paginated help        | staff-only command reference built entirely from YAML.
-Ban appeal pipeline   | Google Form submissions forwarded to Discord via webhook.
-Rule management       | store, retrieve, and edit server rules with role-based access control.
-Event logging         | categorized logs with audit attribution, rich change details, and per-event filters.
-Server lockdown       | lock individual channels or the entire server with optional custom messages.
-Sticky messages       | keep a configured message at the bottom of selected channels.
-Spam purge            | delete all messages from a member or bot across the server within a selected time range.
-Server-configurable   | welcome messages, sticky messages, and rules can be managed from Discord without code changes.
-In-server setup       | administrators can configure channels and the ban appeal form with slash commands.
+**Stack:** Python 3.13 | discord.py 2.7 | aiosqlite | SQLite WAL | Docker
 
-# Requirements
+## Highlights
 
-Python 3.13+
-Read `pyproject.toml` for a full list of dependencies.
-Docker and Docker Compose (recommended for deployment)
-A Discord bot token with the following Gateway Intents enabled:
+| Area | Capabilities |
+| --- | --- |
+| Moderation | Warn, kick, ban, timeout, unban, notes, history, and soft-deleted cases |
+| Protection | Restricted-channel automod, anti-raid detection, and persistent verification |
+| Logging | Separate message, voice, member, channel, role, and server event logs |
+| Community | Welcome DMs, sticky messages, and database-backed server rules |
+| Administration | Permission audits, lockdown tools, event filters, and in-server setup |
+| Multi-server safety | Guild-scoped records, caches, settings, log routing, and destructive queries |
 
-1. Message Content Intent
-2. Server Members Intent
+For the system design and multi-server isolation model, read
+[Architecture](ARCHITECTURE.md).
 
-The bot requires the following Discord permissions:
+## Quick Start With Docker
 
-1. View Channels
-2. Moderate Members
-3. Kick Members
-4. Ban Members
-5. Time out members
-6. Manage Messages
-7. Send Messages
-8. Embed Links
-9. Read Message History
-10. Manage Channels
-11. Manage Roles
-12. View Audit Log
+### 1. Create the Discord bot
 
-# Environment Variables
+1. Create an application in the Discord Developer Portal.
+2. Create its bot user and copy the bot token.
+3. Enable **Message Content Intent** and **Server Members Intent**.
+4. Invite the bot with the `bot` and `applications.commands` OAuth scopes.
+5. Grant the permissions required by the features you plan to use.
 
-A `.env.example` file is included in the project. Duplicate it, rename the copy
-to `.env`, and set `DISCORD_TOKEN`.
+### 2. Configure the token
 
-All server settings are stored in SQLite and configured with `/setup`. No server
-channels or feature settings are read from `.env`.
+Copy `.env.example` to `.env`, then replace the placeholder:
 
-# Commands
+```env
+DISCORD_TOKEN=your_bot_token_here
+```
 
-## Moderation Actions
+The token is the only value expected in `.env`. Server channels, appeal links,
+and feature settings are configured through slash commands and stored in SQLite.
 
-Command                                       | Description
----                                           | ---
-`/warn <member> <reason>`                     | Warn a member. At the warning limit, shows action buttons (Warn Again / Kick / Ban).
-`/kick <member> <reason>`                     | Kick a member. Sends a DM before kicking and logs the action.
-`/ban <member> <reason>`                      | Ban a member. Sends a DM with a ban appeal button attached.
-`/unban <user_id> <reason>`                   | Unban a user by their Discord ID. Sends an unban DM.
-`/mute <member> <duration> <reason>`          | Timeout a member. Duration chosen from a preset list (60s to 1 week).
-`/unmute <member> <reason>`                   | Remove a member's timeout early.
+### 3. Start the bot
 
-## Moderation Records
+```bash
+docker compose up --build -d
+docker compose logs -f discord-bot
+```
 
-Command                                       | Description
----                                           | ---
-`/history <member>`                           | View a member's full warning history, mod actions, and staff notes.
-`/removewarning <member>`                     | Select and remove a warning from a member's record via dropdown.
-`/addnote <member> <note>`                    | Add a private staff-only note to a member's record.
-`/removenote <member>`                        | Select and remove a note from a member's record via dropdown.
-`/case <case_number>`                         | View a numbered moderation case.
-`/editcase <case_number>`                     | Edit a case's reason, evidence, notes, appeal status, or status.
-`/deletecase <case_number> <reason>`          | Soft delete a case while preserving its audit trail.
+Docker stores the SQLite database and logs in the persistent `bot_data` volume.
 
-## Automod
+### 4. Sync and configure the first server
 
-Command                                       | Description
----                                           | ---
-`/restrict <channel>`                         | Mark a channel as restricted. Non-staff messages trigger auto-punishment.
-`/unrestrict <channel>`                       | Remove a channel from the restricted list.
-`/setpunishment <channel>`                    | Update the punishment config for a restricted channel.
-`/list`                                       | View all restricted channels and their current configuration.
+Run the owner-only prefix command:
 
-## Anti-Raid
+```text
+v!sync
+```
 
-Command                                       | Description
----                                           | ---
-`/antiraid configure`                         | Configure join thresholds, account-age checks, actions, slow mode, alerts, and automatic release.
-`/antiraid status`                            | Show the current anti-raid configuration and active raid state.
-`/antiraid release`                           | Release active raid mode and restore saved channel slow-mode values.
-`/antiraid disable`                           | Disable detection and safely release active protection.
+Then configure that server:
 
-Anti-raid protection detects rapid join bursts. When triggered, it alerts staff,
-optionally applies slow mode across text channels, and can timeout, kick, or ban
-accounts below the configured minimum age. Automatic punishments create numbered
-moderation cases. Raid mode automatically releases after its configured duration.
+```text
+/createeventlogs
+/showsetup
+```
 
-## Verification
+Use `/setup` with at least one selected channel or appeal-form setting.
+Each additional server must run `/setup` for its own channels and settings.
 
-Command                                       | Description
----                                           | ---
-`/verification setup`                         | Configure the channel, verified role, account-age requirement, and send the button panel.
-`/verification panel`                         | Replace a missing verification panel using saved settings.
-`/verification status`                        | Show the current verification configuration and saved panel.
-`/verification disable`                       | Disable verification without removing existing verified roles.
+## Required Permissions
 
-The verification button remains functional after bot restarts. Successful
-verification assigns the configured role and stores an audit record. The bot
-rejects managed, unreachable, administrator, and moderation-capable verified
-roles.
+The exact permission set depends on the enabled features. A full deployment may
+need:
 
-## Audit
+- View Channels
+- Send Messages
+- Embed Links
+- Read Message History
+- Manage Messages
+- Moderate Members
+- Kick Members
+- Ban Members
+- Manage Channels
+- Manage Roles
+- View Audit Log
 
-Command                                       | Description
----                                           | ---
-`/auditchannel <channel>`                     | Scan a single channel's permission overwrites.
-`/auditrole <role>`                           | Scan a role's server-wide permissions and all channel overwrites.
+The bot also checks role hierarchy and channel permissions before sensitive
+actions.
 
-## Rules
+## Server Configuration
 
-Command                                       | Description
----                                           | ---
-`/rule <number>`                              | Fetch and send a specific rule.
-`/addrule <number> <text>`                    | Add a new server rule.
-`/editrule <number> <text>`                   | Edit an existing server rule.
-`/setrulerole <role>`                         | Grant a role access to rule commands.
-`/removerulerole <role>`                      | Remove a role's access to rule commands.
+`/setup` stores server-specific channels and the ban appeal form URL in SQLite.
+It can configure:
 
-## Lockdown
+- Moderation log channel
+- General event log channel
+- Message, voice, member, channel, role, and server log channels
+- Rules channel
+- Ban appeal form URL
 
-Command                                       | Description
----                                           | ---
-`/lockdown <channel>`                         | Lock a specific text or voice channel. Optionally select an unaffected role and a custom message.
-`/lockdownall`                                | Lock every text and voice channel in the server. Optionally select an unaffected role and a custom message.
-`/unlockdown <channel>`                       | Unlock a specific text or voice channel. Optionally select an unaffected role and a custom message.
-`/unlockdownall`                              | Unlock every text and voice channel in the server. Optionally select an unaffected role and a custom message.
+`/createeventlogs` creates a private **Vanity Event Logs** category and the six
+categorized event log channels. If a category-specific channel is not set, that
+server's general event log channel is used.
 
-## Purge
+Use `/resetsetup` to remove settings and `/showsetup` to inspect the current
+configuration.
 
-Command                                       | Description
----                                           | ---
-`/purge <amount>`                             | Delete messages in a channel. Optionally filter by member, channel, or bots.
-`/purgespam <target> <time_range>`            | Delete all messages from a member or bot across the entire server within a time range (1h to 7d).
+## Command Reference
 
-## Other
+### Moderation
 
-Command                                       | Description
----                                           | ---
-`/help`                                       | Open the paginated staff command reference.
-`/ping`                                       | Check the bot's current latency.
-`v!sync`                                      | Sync slash commands globally (prefix command).
-`v!clear`                                     | Clear all slash commands if they get stuck or duplicated.
+| Command | Purpose |
+| --- | --- |
+| `/warn`, `/kick`, `/ban`, `/unban` | Apply core moderation actions with DMs and logs |
+| `/mute`, `/unmute` | Apply or remove Discord timeouts |
+| `/history` | View warnings, actions, notes, and cases for a member |
+| `/removewarning`, `/addnote`, `/removenote` | Manage staff records |
+| `/case`, `/editcase`, `/deletecase` | View, update, or soft-delete numbered cases |
+| `/purge`, `/purgespam` | Remove messages from a channel or across the server |
 
-## Welcome Messages
+### Protection
 
-Command                                       | Description
----                                           | ---
-`/setwelcome`                                 | Set the server's welcome DM using a form.
-`/editwelcome`                                | Edit the current welcome DM using a form.
-`/showwelcome`                                | Preview the current welcome DM.
-`/removewelcome`                              | Remove the current welcome DM.
+| Command | Purpose |
+| --- | --- |
+| `/automod restrict` | Restrict a channel and configure its punishment |
+| `/automod unrestrict` | Remove a restricted-channel rule |
+| `/automod setpunishment` | Edit punishment and DM settings |
+| `/automod list` | List restricted channels in the current server |
+| `/antiraid configure` | Configure join detection, actions, slow mode, and alerts |
+| `/antiraid status` | Show anti-raid configuration and active state |
+| `/antiraid release` | End raid mode and restore saved slow mode values |
+| `/antiraid disable` | Disable detection and safely release protection |
+| `/verification setup` | Configure the verified role and persistent button panel |
+| `/verification panel` | Replace the saved verification panel |
+| `/verification status` | Show verification configuration |
+| `/verification disable` | Disable verification without removing existing roles |
 
-Welcome messages support `{member_name}`, `{member_mention}`, `{server_name}`, and `{member_count}` placeholders.
+### Community And Administration
 
-## Sticky Messages
+| Command | Purpose |
+| --- | --- |
+| `/setwelcome`, `/editwelcome`, `/showwelcome`, `/removewelcome` | Manage welcome DMs |
+| `/addsticky`, `/editsticky`, `/removesticky`, `/stickylist` | Manage sticky messages |
+| `/rule`, `/addrule`, `/editrule` | Read and manage server rules |
+| `/setrulerole`, `/removerulerole` | Control access to rule commands |
+| `/lockdown`, `/lockdownall`, `/unlockdown`, `/unlockdownall` | Lock or unlock channels |
+| `/auditchannel`, `/auditrole` | Audit risky permissions |
+| `/setup`, `/showsetup`, `/resetsetup`, `/createeventlogs` | Configure the current server |
+| `/eventlogs enable`, `/eventlogs disable`, `/eventlogs status` | Manage event filters |
+| `/help`, `/ping` | View help and bot latency |
+| `v!sync`, `v!clear` | Owner-only slash-command maintenance |
 
-Command                                       | Description
----                                           | ---
-`/addsticky <channel>`                        | Set a sticky message using a form.
-`/editsticky <channel>`                       | Edit a sticky message using a pre-filled form.
-`/removesticky <channel>`                     | Remove a channel's sticky message.
-`/stickylist`                                 | List active sticky messages in the server.
+Welcome messages support `{member_name}`, `{member_mention}`, `{server_name}`,
+and `{member_count}` placeholders.
 
-## Server Setup
+## Multi-Server Isolation
 
-Command                                       | Description
----                                           | ---
-`/setup`                                      | Configure categorized event logs, rules channel, and ban appeal form.
-`/createeventlogs`                            | Create and configure separate event log channels.
-`/eventlogs enable <event>`                   | Enable an event log type.
-`/eventlogs disable <event>`                  | Disable a noisy event log type.
-`/eventlogs status`                           | Show enabled and disabled event log types.
-`/showsetup`                                  | Show this server's configured settings.
-`/resetsetup <setting>`                       | Remove a setting from this server.
+Vanity uses one SQLite database while keeping server-owned data separate:
 
-Event logs can be separated into message, voice, member, channel, role, and
-server log channels. Unconfigured categories use that server's general event log
-channel.
-Server logs cover invites, threads, emoji, stickers, and server-setting changes.
-Channel, role, member, invite, thread, and server changes include the responsible
-actor and audit reason when Discord exposes a matching audit-log entry.
+- Database records include `guild_id` in their ownership keys and queries.
+- Moderation case numbers are unique within each server.
+- Destructive warning, note, sticky, and automod queries require the guild ID.
+- In-memory settings, filters, anti-raid state, and verification state are keyed
+  by guild ID.
+- Automod restrictions are cached by `(channel_id, guild_id)`.
+- Outbound channels are resolved through the originating Discord guild.
+- No server settings are loaded from `.env`.
 
-# YAML Configuration
+The test suite includes cross-server regression checks for these boundaries.
+See [Architecture](ARCHITECTURE.md) for the detailed model.
 
-Several feature-specific messages, colors, and settings live in the `resources/` directory.
+## Persistence And Backups
 
-File Name        | Used By        | Configures
----              | ---            | ---
-automod.yaml     | Automod cog    | Punishment options, mute durations, DM templates, log titles, response messages
-audit.yaml       | Audit cog      | Severity levels, permission registry, all audit message strings and labels
-moderation.yaml  | Moderation cog | Action colors, warning limit, history row limit, field value limit
-help.yaml        | Help cog       | All help pages — title, description, fields per page, and embed color
-logging.yaml     | Logging cog    | Event log titles and colors
+The bot uses SQLite through a shared `aiosqlite` connection. The schema is
+created automatically and runs in WAL mode.
 
-Note: YAML files are loaded at cog startup. Changes require a bot restart to take effect.
+- Docker database: `/app/data/warnings.db`
+- Docker logs: `/app/data/bot.log`
+- Custom location: set the process-level `DATA_DIR` environment variable
 
-# Database
+To back up a Docker deployment, stop the bot and archive the `bot_data` volume.
+Keep the database file and its WAL sidecar together if copying while the bot is
+running.
 
-Vanity uses SQLite via aiosqlite. The database is stored at `/app/data/warnings.db` (configurable via DATA_DIR). The schema is created automatically on first startup, no manual migration needed.
+## Tests
 
-# Tests
-
-Install the test dependencies and run the pytest suite:
+Install the optional test dependencies and run:
 
 ```bash
 uv run --extra test python -m pytest
 ```
 
-The suite uses temporary SQLite databases and checks that settings, moderation
-cases, event filters, verification records, anti-raid state, and destructive
-queries remain isolated between servers.
-
 If Windows Application Control blocks executables created inside `.venv`, run
-the suite inside Docker instead:
+the isolated Linux test container:
 
 ```bash
 docker compose --profile test run --build --rm tests
 ```
 
-## Tables
+The 18-test suite covers schema creation, migrations, server settings, cases,
+event filters, anti-raid state, verification records, community records,
+destructive queries, and source-level isolation regressions.
 
-Table                         | Purpose
----                           | ---
-warnings                      | One row per warning issued to a member.
-mod_actions                   | Logs every kick, ban, mute, unban, and unmute.
-mod_notes                     | Private staff-only notes per member.
-moderation_cases              | Numbered moderation cases with evidence, notes, status, and appeal details.
-anti_raid_settings            | Stores anti-raid detection, action, alert, and active-state configuration.
-anti_raid_slowmode_snapshots  | Stores channel slow-mode values for restoration after raid mode.
-verification_settings         | Stores verification channel, role, panel, and account-age requirements.
-verification_records          | Stores successful member verification records.
-event_log_filters             | Stores disabled event log types per server.
-automod_restricted_channels   | Persists restricted channel configs with punishment settings.
-rules                         | Stores server rules with rule number, text, and author.
-rule_allowed_roles            | Stores roles that are permitted to use rule commands.
-welcome_messages              | Stores one welcome message template per server.
-sticky_messages               | Stores one sticky message configuration per channel.
-server_settings               | Stores per-server channel and ban appeal settings.
+## Project Structure
 
-The database runs in WAL mode for concurrent read/write performance, with covering indexes on all (user_id, guild_id, timestamp) query patterns.
+```text
+cogs/
+  community/       Welcome messages, sticky messages, and rules
+  configuration/   Server setup and event logging
+  moderation/      Actions, records, cases, purge tools, and shared views
+  protection/      Automod, anti-raid, and verification
+resources/         YAML presentation and feature configuration
+utils/             SQLite schema and reusable persistence helpers
+tests/             Multi-server isolation and regression tests
+ARCHITECTURE.md     System design and multi-server isolation documentation
+main.py            Bot startup, database lifecycle, and cog loading
+```
 
-## Multi-Server Isolation
+## Ban Appeal Pipeline
 
-Server-owned records, caches, moderation cases, configuration, and feature
-settings are isolated by Discord `guild_id`. Outbound log channels are resolved
-inside the originating server. Every server must configure its own settings
-with `/setup`.
+When a ban appeal URL is configured through `/setup`, ban DMs include a link to
+that form. A separate Google Apps Script can forward form submissions to a
+Discord webhook.
 
-# Ban Appeal Pipeline
+Read [Ban Appeal Setup](Ban%20Appeal%20Setup.md) for the independent Google
+Forms integration.
 
-Banned members receive a DM with a button linking to a Google Form. Submissions are automatically forwarded to a Discord channel via a separate Google Apps Script webhook.
+## Troubleshooting
 
-## Setup Steps
+### Slash commands are not appearing
 
-1. Create a Discord webhook in your appeals channel.
-2. Create a Google Form with the required field names.
-3. Link the form to a Google Sheet.
-4. Add the provided Apps Script via Extensions → Apps Script.
-5. Paste your webhook URL into the `DISCORD_WEBHOOK_URL` constant in the script.
-6. Set up an `onFormSubmit` trigger in Apps Script.
-7. Set the form URL with `/setup`.
+Run `v!sync` as the bot owner. Global Discord command propagation can take time.
 
-# Troubleshooting
+### Bot is online but does not respond
 
-## Slash commands not appearing
-Run `v!sync` in your server. Discord can take up to 1 hour to propagate globally sometimes.
+Confirm Message Content Intent and Server Members Intent are enabled in the
+Discord Developer Portal, then check the bot's permissions and role position.
 
-**Bot online but not responding
-Ensure Message Content Intent and Server Members Intent are enabled in the
-Discord Developer Portal under your application → Bot → Privileged Gateway Intents.
+### Database errors during startup
 
-## Database errors on startup**
-Ensure DATA_DIR exists and the bot process has write permission to it.
+Confirm `DATA_DIR` exists and the bot process can write to it. For Docker, check
+that the `bot_data` volume is available.
 
-## Docker container exits immediately
-Run `docker compose logs` to see the error. Most commonly a missing or
-invalid DISCORD_TOKEN in your .env file.
+### Docker container exits immediately
 
-# Credits
+Run:
 
-Vanitas — Project owner & developer.
+```bash
+docker compose logs discord-bot
+```
+
+The most common cause is a missing or invalid `DISCORD_TOKEN` in `.env`.
+
+### Windows blocks pytest or virtual-environment Python
+
+Use the Docker test command shown in the [Tests](#tests) section.
+
+## Configuration Files
+
+The files in `resources/` configure presentation text, help pages, colors, and
+feature options. YAML changes require a bot restart.
+
+## License
+
+This project is licensed under the terms in [LICENSE](LICENSE).
+
+## Credits
+
+Created by Vanitas.

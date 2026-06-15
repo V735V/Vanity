@@ -46,6 +46,7 @@ Desktop.ini
 
 # Test and development files
 tests/
+ARCHITECTURE.md
 Dockerfile.test
 Dockerfile.test.dockerignore
 docker-compose.yml

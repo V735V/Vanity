@@ -46,6 +46,7 @@ Thumbs.db
 Desktop.ini
 
 # Files not needed by the test image
+ARCHITECTURE.md
 Dockerfile
 docker-compose.yml
 README.md

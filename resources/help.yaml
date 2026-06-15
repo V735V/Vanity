@@ -57,7 +57,6 @@ pages:
     fields:
       - name: "Server Setup (Admin)"
         value: |
-          `/dashboard` - Open the interactive server settings dashboard.
           `/setup` — Configure categorized event logs, rules channel, and ban appeal form.
           `/createeventlogs` — Create and configure separate event log channels.
           `/eventlogs enable` - Enable an event log type.

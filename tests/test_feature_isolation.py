@@ -19,7 +19,7 @@ from utils.verification import (
 
 
 @pytest.mark.asyncio
-async def test_community_and_automod_records_are_isolated(db) -> None:
+async def test_community_automod_and_tempban_records_are_isolated(db) -> None:
     for guild_id, suffix in [("100", "a"), ("200", "b")]:
         await db.execute(
             """
@@ -44,6 +44,15 @@ async def test_community_and_automod_records_are_isolated(db) -> None:
             """,
             ("50", guild_id, f"action-{suffix}", "1"),
         )
+        await db.execute(
+            """
+            INSERT INTO temp_bans (
+                guild_id, user_id, case_number, reason, moderator_id, expires_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (guild_id, "10", 1, f"tempban-{suffix}", "1", "2030-01-01T00:00:00"),
+        )
     await db.commit()
 
     async with db.execute(
@@ -64,6 +73,10 @@ async def test_community_and_automod_records_are_isolated(db) -> None:
         """,
         ("50", "100"),
     )
+    await db.execute(
+        "DELETE FROM temp_bans WHERE user_id = ? AND guild_id = ?",
+        ("10", "100"),
+    )
     await db.commit()
 
     async with db.execute(
@@ -71,6 +84,11 @@ async def test_community_and_automod_records_are_isolated(db) -> None:
         ("200",),
     ) as cursor:
         assert await cursor.fetchone() == ("action-b",)
+    async with db.execute(
+        "SELECT reason FROM temp_bans WHERE guild_id = ?",
+        ("200",),
+    ) as cursor:
+        assert await cursor.fetchone() == ("tempban-b",)
 
 
 @pytest.mark.asyncio

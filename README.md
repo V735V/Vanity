@@ -17,7 +17,7 @@ server-owned data is isolated by Discord guild ID.
 
 | Area | Capabilities |
 | --- | --- |
-| Moderation | Warn, kick, ban, timeout, unban, notes, history, and soft-deleted cases |
+| Moderation | Warn, kick, ban, tempban, timeout, notes, history, and soft-deleted cases |
 | Protection | Restricted-channel automod, anti-raid detection, and persistent verification |
 | Logging | Separate message, voice, member, channel, role, and server event logs |
 | Community | Welcome DMs, sticky messages, and database-backed server rules |
@@ -119,7 +119,7 @@ configuration.
 
 | Command | Purpose |
 | --- | --- |
-| `/warn`, `/kick`, `/ban`, `/unban` | Apply core moderation actions with DMs and logs |
+| `/warn`, `/kick`, `/ban`, `/tempban`, `/unban` | Apply moderation actions with DMs and logs |
 | `/mute`, `/unmute` | Apply or remove Discord timeouts |
 | `/history` | View warnings, actions, notes, and cases for a member |
 | `/removewarning`, `/addnote`, `/removenote` | Manage staff records |

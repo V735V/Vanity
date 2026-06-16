@@ -3,7 +3,7 @@ from datetime import timedelta
 
 import discord
 from discord import app_commands
-from discord.ext import commands
+from discord.ext import commands, tasks
 
 from . import shared, views
 
@@ -21,12 +21,28 @@ MUTE_DURATION_CHOICES = [
     app_commands.Choice(name="1 week", value=604_800),
 ]
 
+TEMPBAN_DURATION_CHOICES = [
+    app_commands.Choice(name="1 hour", value=3_600),
+    app_commands.Choice(name="6 hours", value=21_600),
+    app_commands.Choice(name="12 hours", value=43_200),
+    app_commands.Choice(name="1 day", value=86_400),
+    app_commands.Choice(name="3 days", value=259_200),
+    app_commands.Choice(name="7 days", value=604_800),
+    app_commands.Choice(name="30 days", value=2_592_000),
+]
+
 
 class ModerationActions(commands.Cog):
     """Commands for taking moderation actions on members."""
 
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
+
+    async def cog_load(self) -> None:
+        self.expire_temp_bans.start()
+
+    def cog_unload(self) -> None:
+        self.expire_temp_bans.cancel()
 
     @property
     def db(self):
@@ -58,6 +74,116 @@ class ModerationActions(commands.Cog):
                 f"{error.retry_after:.0f} seconds.",
                 ephemeral=True,
             )
+
+    async def _save_temp_ban(
+        self,
+        *,
+        guild_id: int,
+        user_id: int,
+        case_number: int,
+        reason: str,
+        moderator_id: int,
+        expires_at: str,
+    ) -> None:
+        await self.db.execute(
+            """
+            INSERT INTO temp_bans (
+                guild_id, user_id, case_number, reason, moderator_id, expires_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(guild_id, user_id) DO UPDATE SET
+                case_number = excluded.case_number,
+                reason = excluded.reason,
+                moderator_id = excluded.moderator_id,
+                expires_at = excluded.expires_at
+            """,
+            (
+                str(guild_id),
+                str(user_id),
+                case_number,
+                reason,
+                str(moderator_id),
+                expires_at,
+            ),
+        )
+        await self.db.commit()
+
+    async def _delete_temp_ban(self, guild_id: int, user_id: int) -> None:
+        await self.db.execute(
+            "DELETE FROM temp_bans WHERE guild_id = ? AND user_id = ?",
+            (str(guild_id), str(user_id)),
+        )
+        await self.db.commit()
+
+    @tasks.loop(minutes=1)
+    async def expire_temp_bans(self) -> None:
+        now = discord.utils.utcnow().isoformat()
+        async with self.db.execute(
+            """
+            SELECT guild_id, user_id, case_number, reason, expires_at
+            FROM temp_bans
+            WHERE expires_at <= ?
+            ORDER BY expires_at ASC
+            """,
+            (now,),
+        ) as cursor:
+            rows = await cursor.fetchall()
+
+        for guild_id, user_id, case_number, reason, expires_at in rows:
+            guild = self.bot.get_guild(int(guild_id))
+            if guild is None:
+                continue
+
+            should_clear = False
+            try:
+                user = await self.bot.fetch_user(int(user_id))
+                await guild.unban(
+                    user,
+                    reason=f"Temporary ban expired. Case #{case_number}",
+                )
+                should_clear = True
+            except discord.NotFound:
+                should_clear = True
+                user = f"<@{user_id}>"
+            except discord.Forbidden:
+                log.warning(
+                    "Missing permission to expire temp ban for user %s in guild %s",
+                    user_id,
+                    guild_id,
+                )
+                continue
+            except discord.HTTPException as exc:
+                log.warning(
+                    "Failed to expire temp ban for user %s in guild %s: %s",
+                    user_id,
+                    guild_id,
+                    exc,
+                )
+                continue
+
+            if should_clear:
+                await self._delete_temp_ban(int(guild_id), int(user_id))
+                await shared.log_mod_action(
+                    self.db,
+                    str(user_id),
+                    str(guild_id),
+                    "Tempban Expired",
+                    reason,
+                    str(self.bot.user.id if self.bot.user else 0),
+                )
+                embed = discord.Embed(
+                    title="Temporary Ban Expired",
+                    color=shared.COLOUR_UNBAN,
+                    timestamp=discord.utils.utcnow(),
+                )
+                embed.add_field(name="User", value=f"{user} (`{user_id}`)", inline=False)
+                embed.add_field(name="Case", value=f"`#{case_number}`", inline=False)
+                embed.add_field(name="Expired", value=expires_at, inline=False)
+                await shared.send_log(self.bot, embed, int(guild_id))
+
+    @expire_temp_bans.before_loop
+    async def before_expire_temp_bans(self) -> None:
+        await self.bot.wait_until_ready()
 
     @app_commands.command(name="warn", description="Warn a member")
     @app_commands.default_permissions(moderate_members=True)
@@ -304,6 +430,119 @@ class ModerationActions(commands.Cog):
         self, interaction: discord.Interaction, error: app_commands.AppCommandError
     ) -> None:
         await self._handle_command_error(interaction, error, "ban members")
+
+    @app_commands.command(name="tempban", description="Temporarily ban a member")
+    @app_commands.default_permissions(ban_members=True)
+    @app_commands.checks.has_permissions(ban_members=True)
+    @app_commands.checks.cooldown(1, 5)
+    @app_commands.describe(
+        member="The member to temporarily ban",
+        duration="How long the ban should last",
+        reason="The reason for the temporary ban",
+        evidence="Optional evidence or context for the case",
+    )
+    @app_commands.choices(duration=TEMPBAN_DURATION_CHOICES)
+    async def tempban(
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member,
+        duration: app_commands.Choice[int],
+        reason: str,
+        evidence: str | None = None,
+    ) -> None:
+        if not await self._guard(interaction, member):
+            return
+
+        uid, gid = str(member.id), str(interaction.guild_id)
+        mod_id = str(interaction.user.id)
+        expires_at = discord.utils.utcnow() + timedelta(seconds=duration.value)
+        expiry_text = discord.utils.format_dt(expires_at, style="R")
+
+        await shared.send_dm(
+            member,
+            shared.dm_embed(
+                "You Have Been Temporarily Banned",
+                shared.COLOUR_BAN,
+                interaction.guild.name,
+                reason,
+                "You may rejoin after the temporary ban expires.",
+                [("Duration", duration.name), ("Expires", expiry_text)],
+            ),
+            view=views.appeal_view(interaction.guild_id),
+        )
+
+        try:
+            await member.ban(reason=f"Temporary ban ({duration.name}): {reason}")
+        except discord.Forbidden:
+            await interaction.response.send_message(
+                "I don't have permission to ban that member.",
+                ephemeral=True,
+            )
+            return
+        except discord.HTTPException as exc:
+            if exc.code == 40007:
+                await interaction.response.send_message(
+                    f"{member.mention} is already banned.",
+                    ephemeral=True,
+                )
+            else:
+                await interaction.response.send_message(
+                    f"Failed to temporarily ban member: {exc}",
+                    ephemeral=True,
+                )
+            return
+
+        await shared.log_mod_action(
+            self.db,
+            uid,
+            gid,
+            f"Tempban ({duration.name})",
+            reason,
+            mod_id,
+        )
+        case_number = await shared.create_mod_case(
+            self.db,
+            guild_id=interaction.guild_id,
+            user_id=member.id,
+            action=f"Tempban ({duration.name})",
+            reason=reason,
+            moderator_id=interaction.user.id,
+            evidence=evidence,
+            expires_at=expires_at.isoformat(),
+            appeal_status="eligible",
+        )
+        await self._save_temp_ban(
+            guild_id=interaction.guild_id,
+            user_id=member.id,
+            case_number=case_number,
+            reason=reason,
+            moderator_id=interaction.user.id,
+            expires_at=expires_at.isoformat(),
+        )
+        await shared.send_log(
+            self.bot,
+            shared.log_embed(
+                "Member Temporarily Banned",
+                shared.COLOUR_BAN,
+                member,
+                reason,
+                interaction.user,
+                [("Duration", duration.name), ("Expires", expiry_text)],
+                case_number,
+            ),
+            interaction.guild_id,
+        )
+        await interaction.response.send_message(
+            f"{member.mention} has been banned for **{duration.name}**. "
+            f"Case `#{case_number}` created. Expires {expiry_text}.",
+            ephemeral=True,
+        )
+
+    @tempban.error
+    async def tempban_error(
+        self, interaction: discord.Interaction, error: app_commands.AppCommandError
+    ) -> None:
+        await self._handle_command_error(interaction, error, "temporarily ban members")
 
     @app_commands.command(name="unban", description="Unban a user by their Discord ID")
     @app_commands.default_permissions(ban_members=True)

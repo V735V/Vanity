@@ -41,6 +41,7 @@ pages:
         value: |
           `/kick` - Kick a member from the server.
           `/ban` - Permanently ban a member.
+          `/tempban` - Temporarily ban a member.
           `/unban` - Lift a ban using user ID.
           `/mute` - Timeout a member.
           `/unmute` - Remove a timeout early.

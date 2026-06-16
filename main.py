@@ -56,9 +56,7 @@ class VanityBot(commands.Bot):
         last_exc = None
         for attempt in range(1, DB_MAX_RETRIES + 1):
             try:
-                log.info(
-                    "Connecting to database (attempt %d/%d)...", attempt, DB_MAX_RETRIES
-                )
+                log.info("Connecting to database (attempt %d/%d)...", attempt, DB_MAX_RETRIES)
                 self.db = await setup_db()
                 log.info("Database connected successfully.")
                 return
@@ -67,9 +65,7 @@ class VanityBot(commands.Bot):
                 log.warning("DB connection attempt %d failed: %s", attempt, exc)
                 if attempt < DB_MAX_RETRIES:
                     await asyncio.sleep(DB_RETRY_COOLDOWN)
-        log.critical(
-            "All %d DB connection attempts failed. Aborting startup.", DB_MAX_RETRIES
-        )
+        log.critical("All %d DB connection attempts failed. Aborting startup.", DB_MAX_RETRIES)
         raise last_exc
 
     async def _load_cogs(self):
@@ -124,8 +120,7 @@ async def clear_commands(ctx: commands.Context):
         bot.tree.clear_commands(guild=None)
         await bot.tree.sync(guild=ctx.guild)
         await ctx.send(
-            "All commands cleared successfully.\n"
-            "Please restart the bot for changes to take effect."
+            "All commands cleared successfully.\nPlease restart the bot for changes to take effect."
         )
         log.info("Commands cleared by %s", ctx.author)
     except Exception as exc:
@@ -136,9 +131,7 @@ async def clear_commands(ctx: commands.Context):
 @bot.tree.command(name="ping", description="Check bot latency")
 @app_commands.default_permissions(moderate_members=True)
 async def ping(interaction: discord.Interaction):
-    await interaction.response.send_message(
-        f"Pong! {round(bot.latency * 1000)}ms", ephemeral=True
-    )
+    await interaction.response.send_message(f"Pong! {round(bot.latency * 1000)}ms", ephemeral=True)
 
 
 async def main():

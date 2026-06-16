@@ -17,7 +17,7 @@ server-owned data is isolated by Discord guild ID.
 
 | Area | Capabilities |
 | --- | --- |
-| Moderation | Warn, kick, ban, tempban, timeout, notes, history, and soft-deleted cases |
+| Moderation | Warn, kick, ban, tempban, timeout, notes, reason presets, and cases |
 | Protection | Restricted-channel automod, anti-raid detection, and persistent verification |
 | Logging | Separate message, voice, member, channel, role, and server event logs |
 | Community | Welcome DMs, sticky messages, and database-backed server rules |
@@ -124,6 +124,8 @@ configuration.
 | `/history` | View warnings, actions, notes, and cases for a member |
 | `/removewarning`, `/addnote`, `/removenote` | Manage staff records |
 | `/startcase`, `/case`, `/editcase`, `/deletecase` | Open, view, update, or soft-delete cases |
+| `/casesearch`, `/opencases` | Find cases and review unresolved case work |
+| `/reasonpreset add`, `/reasonpreset list`, `/reasonpreset remove` | Manage reusable reasons |
 | `/slowmode enable`, `/slowmode edit`, `/slowmode disable`, `/slowmode list` | Manage channel slow mode |
 | `/purge`, `/purgespam` | Remove messages from a channel or across the server |
 
@@ -154,6 +156,7 @@ configuration.
 | `/setrulerole`, `/removerulerole` | Control access to rule commands |
 | `/lockdown`, `/lockdownall`, `/unlockdown`, `/unlockdownall` | Lock or unlock channels |
 | `/auditchannel`, `/auditrole` | Audit risky permissions |
+| `/permissioncheck` | Check bot permissions for this server |
 | `/setup`, `/showsetup`, `/resetsetup`, `/createeventlogs` | Configure the current server |
 | `/eventlogs enable`, `/eventlogs disable`, `/eventlogs status` | Manage event filters |
 | `/help`, `/ping` | View help and bot latency |
@@ -206,7 +209,7 @@ the isolated Linux test container:
 docker compose --profile test run --build --rm tests
 ```
 
-The 18-test suite covers schema creation, migrations, server settings, cases,
+The 21-test suite covers schema creation, migrations, server settings, cases,
 event filters, anti-raid state, verification records, community records,
 destructive queries, and source-level isolation regressions.
 

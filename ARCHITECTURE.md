@@ -56,6 +56,7 @@ without preventing other cogs from loading.
 | `cogs/help.py` | Paginated command reference loaded from YAML |
 | `utils/db.py` | SQLite path, connection setup, schema, migrations, and shared action logging |
 | `utils/cases.py` | Numbered moderation case persistence |
+| `utils/reason_presets.py` | Reusable moderation reason persistence |
 | `utils/server_settings.py` | Server configuration persistence and cache |
 | `utils/event_filters.py` | Per-server event-filter persistence and cache |
 | `utils/antiraid.py` | Anti-raid configuration and slow-mode snapshots |
@@ -103,6 +104,7 @@ runtime directory.
 | --- | --- |
 | Guild and member | `warnings`, `mod_actions`, `mod_notes`, `verification_records` |
 | Guild and case number | `moderation_cases` |
+| Guild and preset name | `reason_presets` |
 | Guild configuration | `server_settings`, `event_log_filters`, `anti_raid_settings`, `verification_settings`, `welcome_messages` |
 | Guild and channel | `automod_restricted_channels`, `anti_raid_slowmode_snapshots` |
 | Guild and rule | `rules`, `rule_allowed_roles` |
@@ -163,6 +165,7 @@ query, and outbound channel resolution.
 - Sticky updates and deletion require channel ID and guild ID.
 - Automod restriction deletion requires channel ID and guild ID.
 - Moderation case reads, edits, and deletion require guild ID and case number.
+- Reason preset reads, writes, and deletion require guild ID and preset name.
 
 ### In-Memory State
 
@@ -245,6 +248,7 @@ The pytest suite uses temporary SQLite databases and covers:
 - Schema creation and migrations.
 - Guild-scoped server settings and event filters.
 - Per-server moderation case numbering.
+- Per-server reason preset storage.
 - Wrong-guild case edits and deletion attempts.
 - Anti-raid, verification, community, and automod record isolation.
 - Destructive query scoping.

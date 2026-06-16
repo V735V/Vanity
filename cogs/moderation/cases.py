@@ -6,7 +6,14 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from utils.cases import create_case, delete_case, get_case, update_case
+from utils.cases import (
+    ModerationCase,
+    create_case,
+    delete_case,
+    get_case,
+    list_cases,
+    update_case,
+)
 from utils.colors import DANGER_COLOR, SIGNATURE_COLOR
 
 from . import shared
@@ -25,6 +32,11 @@ CASE_STATUS_CHOICES = [
     app_commands.Choice(name="Resolved", value="resolved"),
 ]
 
+CASE_SEARCH_STATUS_CHOICES = [
+    *CASE_STATUS_CHOICES,
+    app_commands.Choice(name="Deleted", value="deleted"),
+]
+
 
 def _clip(value: str | None, limit: int = 1024) -> str:
     if not value:
@@ -39,6 +51,24 @@ def _discord_time(value: str | None) -> str:
     if parsed.tzinfo is None:
         parsed = parsed.replace(tzinfo=timezone.utc)
     return discord.utils.format_dt(parsed, style="F")
+
+
+def _status_label(value: str) -> str:
+    return value.replace("_", " ").title()
+
+
+def _add_case_fields(embed: discord.Embed, records: list[ModerationCase]) -> None:
+    for record in records:
+        embed.add_field(
+            name=f"#{record.case_number} | {record.action}",
+            value=(
+                f"Member: <@{record.user_id}> (`{record.user_id}`)\n"
+                f"Status: {_status_label(record.status)}\n"
+                f"Reason: {_clip(record.reason, 280)}\n"
+                f"Created: {_discord_time(record.created_at)}"
+            ),
+            inline=False,
+        )
 
 
 class ModerationCases(commands.Cog):
@@ -152,6 +182,79 @@ class ModerationCases(commands.Cog):
         embed.add_field(name="Notes", value=_clip(record.notes), inline=False)
         embed.add_field(name="Created", value=_discord_time(record.created_at))
         embed.add_field(name="Last Updated", value=_discord_time(record.updated_at))
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @app_commands.command(
+        name="casesearch",
+        description="Search moderation cases by member, status, or action.",
+    )
+    @app_commands.guild_only()
+    @app_commands.default_permissions(moderate_members=True)
+    @app_commands.checks.has_permissions(moderate_members=True)
+    @app_commands.describe(
+        member="Only show cases for this member",
+        status="Only show cases with this status",
+        action="Only show cases matching this action text",
+    )
+    @app_commands.choices(status=CASE_SEARCH_STATUS_CHOICES)
+    async def case_search(
+        self,
+        interaction: discord.Interaction,
+        member: discord.Member | None = None,
+        status: app_commands.Choice[str] | None = None,
+        action: str | None = None,
+    ) -> None:
+        action_filter = action.strip() if action else ""
+        if member is None and status is None and not action_filter:
+            await interaction.response.send_message(
+                "Choose at least one filter: member, status, or action.",
+                ephemeral=True,
+            )
+            return
+
+        records = await list_cases(
+            self.db,
+            interaction.guild_id,
+            user_id=member.id if member else None,
+            status=status.value if status else None,
+            action=action_filter,
+        )
+        if not records:
+            await interaction.response.send_message(
+                "No matching cases were found in this server.",
+                ephemeral=True,
+            )
+            return
+
+        embed = discord.Embed(
+            title="Case Search Results",
+            description=f"Showing {len(records)} matching case(s).",
+            color=SIGNATURE_COLOR,
+            timestamp=discord.utils.utcnow(),
+        )
+        _add_case_fields(embed, records)
+        await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    @app_commands.command(name="opencases", description="Show open moderation cases.")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(moderate_members=True)
+    @app_commands.checks.has_permissions(moderate_members=True)
+    async def open_cases(self, interaction: discord.Interaction) -> None:
+        records = await list_cases(self.db, interaction.guild_id, status="open")
+        if not records:
+            await interaction.response.send_message(
+                "No open moderation cases were found in this server.",
+                ephemeral=True,
+            )
+            return
+
+        embed = discord.Embed(
+            title="Open Moderation Cases",
+            description=f"Showing {len(records)} open case(s).",
+            color=SIGNATURE_COLOR,
+            timestamp=discord.utils.utcnow(),
+        )
+        _add_case_fields(embed, records)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
     @app_commands.command(name="editcase", description="Edit a moderation case.")

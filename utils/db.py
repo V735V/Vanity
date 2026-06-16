@@ -90,6 +90,16 @@ _DDL: list[str] = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS reason_presets (
+        guild_id    TEXT NOT NULL,
+        name        TEXT NOT NULL,
+        reason      TEXT NOT NULL,
+        created_by  TEXT NOT NULL,
+        created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (guild_id, name)
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS anti_raid_settings (
         guild_id           TEXT PRIMARY KEY,
         enabled            INTEGER NOT NULL DEFAULT 0,
@@ -225,6 +235,10 @@ _DDL: list[str] = [
     """
     CREATE INDEX IF NOT EXISTS idx_temp_bans_expires
     ON temp_bans (expires_at)
+    """,
+    """
+    CREATE INDEX IF NOT EXISTS idx_reason_presets_guild
+    ON reason_presets (guild_id)
     """,
     """
     CREATE INDEX IF NOT EXISTS idx_verification_records_guild_verified

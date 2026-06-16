@@ -32,10 +32,18 @@ pages:
           `/history` - View a member's moderation record.
           `/startcase` - Open a manual moderation case for a member.
           `/case` - View a numbered moderation case.
+          `/casesearch` - Search cases by member, status, or action.
+          `/opencases` - Review currently open moderation cases.
           `/editcase` - Edit case details and status.
           `/deletecase` - Soft delete a case while preserving its audit trail.
           `/addnote` - Add a private staff note.
           `/removenote` - Remove a staff note.
+        inline: false
+      - name: "Reason Presets"
+        value: |
+          `/reasonpreset add` - Save a reusable moderation reason.
+          `/reasonpreset list` - List saved reasons for this server.
+          `/reasonpreset remove` - Remove a saved reason.
         inline: false
       - name: "Actions"
         value: |
@@ -74,6 +82,7 @@ pages:
           `/eventlogs status` - Show current event log filters.
           `/showsetup` - Show the current server configuration.
           `/resetsetup` - Remove a server-specific setting override.
+          `/permissioncheck` - Check bot permissions for this server.
         inline: false
       - name: "AutoMod"
         value: |

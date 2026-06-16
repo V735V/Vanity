@@ -18,6 +18,7 @@ async def test_schema_contains_multi_server_keys_and_indexes(db) -> None:
         "mod_notes",
         "moderation_cases",
         "temp_bans",
+        "reason_presets",
         "anti_raid_settings",
         "verification_settings",
         "verification_records",
@@ -37,6 +38,7 @@ async def test_schema_contains_multi_server_keys_and_indexes(db) -> None:
     assert "idx_warnings_user_guild_ts" in indexes
     assert "idx_moderation_cases_guild_user_created" in indexes
     assert "idx_temp_bans_expires" in indexes
+    assert "idx_reason_presets_guild" in indexes
     assert "idx_verification_records_guild_verified" in indexes
 
 

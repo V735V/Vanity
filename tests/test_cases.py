@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from utils.cases import create_case, delete_case, get_case, update_case
+from utils.cases import create_case, delete_case, get_case, list_cases, update_case
 
 
 @pytest.mark.asyncio
@@ -67,6 +67,43 @@ async def test_wrong_server_cannot_update_or_delete_a_case(db) -> None:
     assert deleted.status == "deleted"
     assert deleted.deleted_by == 1
     assert "Deletion reason: complete" in deleted.notes
+
+
+@pytest.mark.asyncio
+async def test_case_listing_filters_are_server_scoped(db) -> None:
+    await create_case(
+        db,
+        guild_id=100,
+        user_id=10,
+        action="Warning",
+        reason="server 100 warning",
+        moderator_id=1,
+    )
+    case_number = await create_case(
+        db,
+        guild_id=100,
+        user_id=11,
+        action="Ban",
+        reason="server 100 ban",
+        moderator_id=1,
+    )
+    await create_case(
+        db,
+        guild_id=200,
+        user_id=10,
+        action="Ban",
+        reason="server 200 ban",
+        moderator_id=2,
+    )
+    assert await update_case(db, 100, case_number, {"status": "resolved"})
+
+    member_cases = await list_cases(db, 100, user_id=10)
+    ban_cases = await list_cases(db, 100, action="ban", status="resolved")
+    open_cases = await list_cases(db, 100, status="open")
+
+    assert [case.reason for case in member_cases] == ["server 100 warning"]
+    assert [case.reason for case in ban_cases] == ["server 100 ban"]
+    assert [case.reason for case in open_cases] == ["server 100 warning"]
 
 
 @pytest.mark.asyncio

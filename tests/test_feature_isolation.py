@@ -10,12 +10,37 @@ from utils.antiraid import (
     save_config as save_antiraid_config,
     save_slowmode_snapshot,
 )
+from utils.reason_presets import (
+    delete_reason_preset,
+    list_reason_presets,
+    save_reason_preset,
+)
 from utils.verification import (
     VerificationConfig,
     load_configs as load_verification_configs,
     record_verification,
     save_config as save_verification_config,
 )
+
+
+@pytest.mark.asyncio
+async def test_reason_presets_are_isolated_by_server(db) -> None:
+    await save_reason_preset(db, 100, "Spam", "server 100 reason", 1)
+    await save_reason_preset(db, 200, "Spam", "server 200 reason", 2)
+
+    first_server_presets = await list_reason_presets(db, 100)
+    second_server_presets = await list_reason_presets(db, 200)
+
+    assert [preset.reason for preset in first_server_presets] == ["server 100 reason"]
+    assert [preset.reason for preset in second_server_presets] == ["server 200 reason"]
+
+    assert not await delete_reason_preset(db, 100, "missing")
+    assert await delete_reason_preset(db, 100, "spam")
+
+    assert await list_reason_presets(db, 100) == []
+    assert [preset.reason for preset in await list_reason_presets(db, 200)] == [
+        "server 200 reason"
+    ]
 
 
 @pytest.mark.asyncio

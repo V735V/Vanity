@@ -134,6 +134,52 @@ async def get_case(
     return _from_row(row) if row else None
 
 
+async def list_cases(
+    db: aiosqlite.Connection,
+    guild_id: int,
+    *,
+    user_id: int | None = None,
+    status: str | None = None,
+    action: str | None = None,
+    include_deleted: bool = False,
+    limit: int = 15,
+) -> list[ModerationCase]:
+    if status is not None and status not in VALID_CASE_STATUSES:
+        raise ValueError("Invalid case status.")
+    if limit < 1 or limit > 25:
+        raise ValueError("Case list limit must be between 1 and 25.")
+
+    query = """
+        SELECT case_number, guild_id, user_id, action, reason, moderator_id,
+               evidence, notes, expires_at, appeal_status, status, created_at,
+               updated_at, deleted_by, deleted_at
+        FROM moderation_cases
+        WHERE guild_id = ?
+    """
+    params: list[str | int] = [str(guild_id)]
+
+    if user_id is not None:
+        query += " AND user_id = ?"
+        params.append(str(user_id))
+    if status is not None:
+        query += " AND status = ?"
+        params.append(status)
+    elif not include_deleted:
+        query += " AND status != 'deleted'"
+
+    normalized_action = action.strip().lower() if action else ""
+    if normalized_action:
+        query += " AND LOWER(action) LIKE ?"
+        params.append(f"%{normalized_action}%")
+
+    query += " ORDER BY case_number DESC LIMIT ?"
+    params.append(limit)
+
+    async with db.execute(query, tuple(params)) as cursor:
+        rows = await cursor.fetchall()
+    return [_from_row(row) for row in rows]
+
+
 async def update_case(
     db: aiosqlite.Connection,
     guild_id: int,

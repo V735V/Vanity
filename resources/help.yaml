@@ -47,6 +47,13 @@ pages:
           `/unmute` - Remove a timeout early.
           `/rule` - Send a specific rule in chat.
         inline: false
+      - name: "Channel Controls"
+        value: |
+          `/slowmode enable` - Enable slow mode in a channel.
+          `/slowmode edit` - Change a channel's slow mode delay.
+          `/slowmode disable` - Disable slow mode in a channel.
+          `/slowmode list` - List channels with active slow mode.
+        inline: false
       - name: "Purge"
         value: |
           `/purge` - Delete messages in a channel. Filter by member, bots, or channel.

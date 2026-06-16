@@ -1,4 +1,4 @@
-from . import actions, cases, records, purge, purgespam
+from . import actions, cases, records, purge, purgespam, slowmode
 
 
 async def setup(bot):
@@ -8,3 +8,4 @@ async def setup(bot):
     await bot.add_cog(records.ModerationRecords(bot))
     await bot.add_cog(purge.ModerationPurge(bot))
     await bot.add_cog(purgespam.ModerationPurgeSpam(bot))
+    await bot.add_cog(slowmode.Slowmode(bot))

@@ -124,6 +124,7 @@ configuration.
 | `/history` | View warnings, actions, notes, and cases for a member |
 | `/removewarning`, `/addnote`, `/removenote` | Manage staff records |
 | `/startcase`, `/case`, `/editcase`, `/deletecase` | Open, view, update, or soft-delete cases |
+| `/slowmode enable`, `/slowmode edit`, `/slowmode disable`, `/slowmode list` | Manage channel slow mode |
 | `/purge`, `/purgespam` | Remove messages from a channel or across the server |
 
 ### Protection

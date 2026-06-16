@@ -48,15 +48,24 @@ class ModerationActions(commands.Cog):
     def db(self):
         return self.bot.db
 
+    async def _reply(
+        self,
+        interaction: discord.Interaction,
+        *args,
+        **kwargs,
+    ) -> None:
+        if interaction.response.is_done():
+            await interaction.followup.send(*args, **kwargs)
+        else:
+            await interaction.response.send_message(*args, **kwargs)
+
     async def _perm_error(self, interaction: discord.Interaction, action: str) -> None:
-        await interaction.response.send_message(
-            f"You don't have permission to {action}!", ephemeral=True
-        )
+        await self._reply(interaction, f"You don't have permission to {action}!", ephemeral=True)
 
     async def _guard(self, interaction: discord.Interaction, member: discord.Member) -> bool:
         err = shared.hierarchy_error(interaction, member)
         if err:
-            await interaction.response.send_message(err, ephemeral=True)
+            await self._reply(interaction, err, ephemeral=True)
             return False
         return True
 
@@ -69,7 +78,8 @@ class ModerationActions(commands.Cog):
         if isinstance(error, app_commands.MissingPermissions):
             await self._perm_error(interaction, action)
         elif isinstance(error, app_commands.CommandOnCooldown):
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 "Slow down! You can use this command again in "
                 f"{error.retry_after:.0f} seconds.",
                 ephemeral=True,
@@ -204,17 +214,20 @@ class ModerationActions(commands.Cog):
         if not await self._guard(interaction, member):
             return
 
+        await interaction.response.defer(ephemeral=True)
+
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
         existing = await shared.get_warning_count(self.db, uid, gid)
 
         if existing >= shared.WARN_ACTION_LIMIT:
             view = views.WarningActionView(member, reason, self.db, evidence)
-            await interaction.response.send_message(
-                f"{member.mention} already has **{existing}** warning(s). "
-                "What action would you like to take?",
+            await interaction.edit_original_response(
+                content=(
+                    f"{member.mention} already has **{existing}** warning(s). "
+                    "What action would you like to take?"
+                ),
                 view=view,
-                ephemeral=True,
             )
             view.message = await interaction.original_response()
             return
@@ -253,7 +266,8 @@ class ModerationActions(commands.Cog):
             ),
             interaction.guild_id,
         )
-        await interaction.response.send_message(
+        await self._reply(
+            interaction,
             f"{member.mention} has been warned. Case `#{case_number}` created. "
             f"Total warnings: **{total}**",
             ephemeral=True,
@@ -284,6 +298,8 @@ class ModerationActions(commands.Cog):
         if not await self._guard(interaction, member):
             return
 
+        await interaction.response.defer(ephemeral=True)
+
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
         total = await shared.get_warning_count(self.db, uid, gid)
@@ -303,7 +319,8 @@ class ModerationActions(commands.Cog):
         try:
             await member.kick(reason=reason)
         except discord.Forbidden:
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 "I don't have permission to kick that member.", ephemeral=True
             )
             return
@@ -331,7 +348,8 @@ class ModerationActions(commands.Cog):
             ),
             interaction.guild_id,
         )
-        await interaction.response.send_message(
+        await self._reply(
+            interaction,
             f"{member.mention} has been kicked. Case `#{case_number}` created.",
             ephemeral=True,
         )
@@ -361,6 +379,8 @@ class ModerationActions(commands.Cog):
         if not await self._guard(interaction, member):
             return
 
+        await interaction.response.defer(ephemeral=True)
+
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
         total = await shared.get_warning_count(self.db, uid, gid)
@@ -381,17 +401,20 @@ class ModerationActions(commands.Cog):
         try:
             await member.ban(reason=reason)
         except discord.Forbidden:
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 "I don't have permission to ban that member.", ephemeral=True
             )
             return
         except discord.HTTPException as exc:
             if exc.code == 40007:
-                await interaction.response.send_message(
+                await self._reply(
+                    interaction,
                     f"{member.mention} is already banned.", ephemeral=True
                 )
             else:
-                await interaction.response.send_message(
+                await self._reply(
+                    interaction,
                     f"Failed to ban member: {exc}", ephemeral=True
                 )
             return
@@ -420,7 +443,8 @@ class ModerationActions(commands.Cog):
             ),
             interaction.guild_id,
         )
-        await interaction.response.send_message(
+        await self._reply(
+            interaction,
             f"{member.mention} has been banned. Case `#{case_number}` created.",
             ephemeral=True,
         )
@@ -453,6 +477,8 @@ class ModerationActions(commands.Cog):
         if not await self._guard(interaction, member):
             return
 
+        await interaction.response.defer(ephemeral=True)
+
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
         expires_at = discord.utils.utcnow() + timedelta(seconds=duration.value)
@@ -474,19 +500,22 @@ class ModerationActions(commands.Cog):
         try:
             await member.ban(reason=f"Temporary ban ({duration.name}): {reason}")
         except discord.Forbidden:
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 "I don't have permission to ban that member.",
                 ephemeral=True,
             )
             return
         except discord.HTTPException as exc:
             if exc.code == 40007:
-                await interaction.response.send_message(
+                await self._reply(
+                    interaction,
                     f"{member.mention} is already banned.",
                     ephemeral=True,
                 )
             else:
-                await interaction.response.send_message(
+                await self._reply(
+                    interaction,
                     f"Failed to temporarily ban member: {exc}",
                     ephemeral=True,
                 )
@@ -532,7 +561,8 @@ class ModerationActions(commands.Cog):
             ),
             interaction.guild_id,
         )
-        await interaction.response.send_message(
+        await self._reply(
+            interaction,
             f"{member.mention} has been banned for **{duration.name}**. "
             f"Case `#{case_number}` created. Expires {expiry_text}.",
             ephemeral=True,
@@ -557,22 +587,27 @@ class ModerationActions(commands.Cog):
         try:
             uid_int = int(user_id)
         except ValueError:
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 "Invalid user ID. It must be a numeric Discord snowflake.",
                 ephemeral=True,
             )
             return
 
+        await interaction.response.defer(ephemeral=True)
+
         try:
             user = await self.bot.fetch_user(uid_int)
             await interaction.guild.unban(user, reason=reason)
         except discord.NotFound:
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 "That user is not currently banned or does not exist.", ephemeral=True
             )
             return
         except discord.Forbidden:
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 "I don't have permission to unban members.", ephemeral=True
             )
             return
@@ -606,9 +641,7 @@ class ModerationActions(commands.Cog):
         log_embed.add_field(name="Reason", value=reason, inline=False)
         log_embed.add_field(name="Moderator", value=interaction.user.mention, inline=False)
         await shared.send_log(self.bot, log_embed, interaction.guild_id)
-        await interaction.response.send_message(
-            f"**{user}** has been unbanned.", ephemeral=True
-        )
+        await self._reply(interaction, f"**{user}** has been unbanned.", ephemeral=True)
 
     @unban.error
     async def unban_error(
@@ -638,6 +671,8 @@ class ModerationActions(commands.Cog):
         if not await self._guard(interaction, member):
             return
 
+        await interaction.response.defer(ephemeral=True)
+
         uid, gid = str(member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
 
@@ -645,12 +680,14 @@ class ModerationActions(commands.Cog):
         try:
             await member.timeout(expires_at, reason=reason)
         except discord.Forbidden:
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 "I don't have permission to timeout that member.", ephemeral=True
             )
             return
         except discord.HTTPException as exc:
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 f"Failed to timeout member: {exc}", ephemeral=True
             )
             return
@@ -697,7 +734,8 @@ class ModerationActions(commands.Cog):
             ),
             interaction.guild_id,
         )
-        await interaction.response.send_message(
+        await self._reply(
+            interaction,
             f"{member.mention} has been muted for **{duration.name}**. "
             f"Case `#{case_number}` created. Reason: {reason}",
             ephemeral=True,
@@ -726,15 +764,19 @@ class ModerationActions(commands.Cog):
             return
 
         if not member.is_timed_out():
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 f"{member.mention} is not currently muted.", ephemeral=True
             )
             return
 
+        await interaction.response.defer(ephemeral=True)
+
         try:
             await member.timeout(None, reason=reason)
         except discord.Forbidden:
-            await interaction.response.send_message(
+            await self._reply(
+                interaction,
                 "I don't have permission to remove that member's timeout.", ephemeral=True
             )
             return
@@ -769,7 +811,8 @@ class ModerationActions(commands.Cog):
             ),
             interaction.guild_id,
         )
-        await interaction.response.send_message(
+        await self._reply(
+            interaction,
             f"{member.mention}'s mute has been removed.", ephemeral=True
         )
 

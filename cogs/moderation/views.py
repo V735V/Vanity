@@ -65,12 +65,22 @@ class WarningActionView(discord.ui.View):
             return False
         return True
 
+    async def _start_action(
+        self,
+        interaction: discord.Interaction,
+        content: str,
+    ) -> None:
+        self._disable_all()
+        await interaction.response.edit_message(content=content, view=self)
+
     @discord.ui.button(label="Warn Again", style=discord.ButtonStyle.primary)
     async def warn_again(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
         if not await self._check_hierarchy(interaction):
             return
+
+        await self._start_action(interaction, "Applying warning...")
 
         uid, gid = str(self.member.id), str(interaction.guild_id)
         mod_id = str(interaction.user.id)
@@ -110,8 +120,7 @@ class WarningActionView(discord.ui.View):
             interaction.guild_id,
         )
 
-        self._disable_all()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             content=(
                 f"{self.member.mention} has been warned again. "
                 f"Case `#{case_number}` created. Total warnings: **{total}**"
@@ -126,6 +135,8 @@ class WarningActionView(discord.ui.View):
     ) -> None:
         if not await self._check_hierarchy(interaction):
             return
+
+        await self._start_action(interaction, "Kicking member...")
 
         uid, gid = str(self.member.id), str(interaction.guild_id)
         await shared.send_dm(
@@ -143,8 +154,9 @@ class WarningActionView(discord.ui.View):
         try:
             await self.member.kick(reason=self.reason)
         except discord.Forbidden:
-            await interaction.response.send_message(
-                "I don't have permission to kick that member.", ephemeral=True
+            await interaction.edit_original_response(
+                content="I don't have permission to kick that member.",
+                view=self,
             )
             return
 
@@ -173,8 +185,7 @@ class WarningActionView(discord.ui.View):
             interaction.guild_id,
         )
 
-        self._disable_all()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             content=f"{self.member.mention} has been kicked. Case `#{case_number}` created.",
             view=self,
         )
@@ -186,6 +197,8 @@ class WarningActionView(discord.ui.View):
     ) -> None:
         if not await self._check_hierarchy(interaction):
             return
+
+        await self._start_action(interaction, "Banning member...")
 
         uid, gid = str(self.member.id), str(interaction.guild_id)
         await shared.send_dm(
@@ -204,8 +217,9 @@ class WarningActionView(discord.ui.View):
         try:
             await self.member.ban(reason=self.reason)
         except discord.Forbidden:
-            await interaction.response.send_message(
-                "I don't have permission to ban that member.", ephemeral=True
+            await interaction.edit_original_response(
+                content="I don't have permission to ban that member.",
+                view=self,
             )
             return
 
@@ -235,8 +249,7 @@ class WarningActionView(discord.ui.View):
             interaction.guild_id,
         )
 
-        self._disable_all()
-        await interaction.response.edit_message(
+        await interaction.edit_original_response(
             content=f"{self.member.mention} has been banned. Case `#{case_number}` created.",
             view=self,
         )

@@ -9,6 +9,12 @@ from discord import app_commands
 from discord.ext import commands
 from dotenv import load_dotenv
 
+load_dotenv()
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.getenv("DATA_DIR", os.path.join(BASE_DIR, "data"))
+os.makedirs(DATA_DIR, exist_ok=True)
+
 from utils.db import close_db, setup_db
 
 logging.basicConfig(
@@ -18,13 +24,12 @@ logging.basicConfig(
     handlers=[
         logging.StreamHandler(),
         logging.FileHandler(
-            os.path.join(os.getenv("DATA_DIR", "/app/data"), "bot.log"),
+            os.path.join(DATA_DIR, "bot.log"),
             encoding="utf-8",
         ),
     ],
 )
 log = logging.getLogger(__name__)
-load_dotenv()
 
 DB_MAX_RETRIES = 3
 DB_RETRY_COOLDOWN = 2.0
@@ -69,13 +74,19 @@ class VanityBot(commands.Bot):
         raise last_exc
 
     async def _load_cogs(self):
-        """Load all feature modules. One failing doesn't stop the others."""
+        """Load all feature modules and abort startup if any fail."""
+        failures: list[tuple[str, Exception]] = []
         for cog in COGS:
             try:
                 await self.load_extension(cog)
                 log.info("Loaded cog: %s", cog)
             except Exception as exc:
-                log.error("Failed to load cog %s: %s", cog, exc)
+                failures.append((cog, exc))
+                log.exception("Failed to load cog %s", cog)
+
+        if failures:
+            failed = ", ".join(cog for cog, _ in failures)
+            raise RuntimeError(f"Failed to load required cog(s): {failed}")
 
     async def on_error(self, event: str, *args, **kwargs):
         """Catch and log any unhandled errors from event listeners."""

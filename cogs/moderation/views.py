@@ -65,6 +65,25 @@ class WarningActionView(discord.ui.View):
             return False
         return True
 
+    async def _check_permission(
+        self,
+        interaction: discord.Interaction,
+        permission: str,
+        label: str,
+    ) -> bool:
+        user = interaction.user
+        if not isinstance(user, discord.Member) or not getattr(
+            user.guild_permissions,
+            permission,
+            False,
+        ):
+            await interaction.response.send_message(
+                f"You need {label} permission to use this action.",
+                ephemeral=True,
+            )
+            return False
+        return True
+
     async def _start_action(
         self,
         interaction: discord.Interaction,
@@ -133,6 +152,8 @@ class WarningActionView(discord.ui.View):
     async def kick_member(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        if not await self._check_permission(interaction, "kick_members", "Kick Members"):
+            return
         if not await self._check_hierarchy(interaction):
             return
 
@@ -195,6 +216,8 @@ class WarningActionView(discord.ui.View):
     async def ban_member(
         self, interaction: discord.Interaction, button: discord.ui.Button
     ) -> None:
+        if not await self._check_permission(interaction, "ban_members", "Ban Members"):
+            return
         if not await self._check_hierarchy(interaction):
             return
 

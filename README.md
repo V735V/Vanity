@@ -27,6 +27,12 @@ server-owned data is isolated by Discord guild ID.
 For the system design and multi-server isolation model, read
 [Architecture](ARCHITECTURE.md).
 
+Additional data handling and permission docs:
+
+- [Command Permissions](docs/COMMAND_PERMISSIONS.md)
+- [Privacy Policy](PRIVACY.md)
+- [Security Policy](SECURITY.md)
+
 ## Quick Start With Docker
 
 ### 1. Create the Discord bot
@@ -94,6 +100,9 @@ need:
 
 The bot also checks role hierarchy and channel permissions before sensitive
 actions.
+
+For a command-by-command access matrix and invite guidance, read
+[Command Permissions](docs/COMMAND_PERMISSIONS.md).
 
 ## Server Configuration
 
@@ -188,6 +197,8 @@ created automatically and runs in WAL mode.
 
 - Docker database: `/app/data/warnings.db`
 - Docker logs: `/app/data/bot.log`
+- Local default database: `data/warnings.db`
+- Local default logs: `data/bot.log`
 - Custom location: set the process-level `DATA_DIR` environment variable
 
 To back up a Docker deployment, stop the bot and archive the `bot_data` volume.

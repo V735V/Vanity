@@ -65,6 +65,7 @@ class Rules(commands.Cog):
 
     @app_commands.command(name="addrule", description="Add a new server rule.")
     @app_commands.describe(number="Rule number", text="The rule text")
+    @app_commands.guild_only()
     async def addrule(
         self,
         interaction: discord.Interaction,
@@ -93,6 +94,7 @@ class Rules(commands.Cog):
 
     @app_commands.command(name="editrule", description="Edit an existing server rule.")
     @app_commands.describe(number="Rule number to edit", text="The new rule text")
+    @app_commands.guild_only()
     async def editrule(
         self,
         interaction: discord.Interaction,
@@ -127,7 +129,9 @@ class Rules(commands.Cog):
         description="Set a role that is allowed to use rule commands.",
     )
     @app_commands.describe(role="The role to allow")
+    @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
     async def setrulerole(
         self,
         interaction: discord.Interaction,
@@ -148,7 +152,9 @@ class Rules(commands.Cog):
         description="Remove a role from rule command access.",
     )
     @app_commands.describe(role="The role to remove")
+    @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
     async def removerulerole(
         self,
         interaction: discord.Interaction,
@@ -163,6 +169,21 @@ class Rules(commands.Cog):
         await interaction.response.send_message(
             f"{role.name} has been removed from rule command access.", ephemeral=True
         )
+
+    async def cog_app_command_error(
+        self,
+        interaction: discord.Interaction,
+        error: app_commands.AppCommandError,
+    ) -> None:
+        if isinstance(error, app_commands.MissingPermissions):
+            message = "You need Administrator permission to manage rule roles."
+            if interaction.response.is_done():
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+            return
+        raise error
+
 
 async def setup(bot: commands.Bot) -> None:
     db = bot.db

@@ -280,8 +280,8 @@ class ModerationActions(commands.Cog):
         await self._handle_command_error(interaction, error, "warn members")
 
     @app_commands.command(name="kick", description="Kick a member from the server")
-    @app_commands.default_permissions(moderate_members=True)
-    @app_commands.checks.has_permissions(moderate_members=True)
+    @app_commands.default_permissions(kick_members=True)
+    @app_commands.checks.has_permissions(kick_members=True)
     @app_commands.checks.cooldown(1, 5)
     @app_commands.describe(
         member="The member to kick",
@@ -361,8 +361,8 @@ class ModerationActions(commands.Cog):
         await self._handle_command_error(interaction, error, "kick members")
 
     @app_commands.command(name="ban", description="Ban a member from the server")
-    @app_commands.default_permissions(moderate_members=True)
-    @app_commands.checks.has_permissions(moderate_members=True)
+    @app_commands.default_permissions(ban_members=True)
+    @app_commands.checks.has_permissions(ban_members=True)
     @app_commands.checks.cooldown(1, 5)
     @app_commands.describe(
         member="The member to ban",

@@ -128,7 +128,9 @@ class Lockdown(commands.Cog):
         unaffected_role="Role that can still use the channel during lockdown",
         message="Optional message to send in the channel",
     )
+    @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
     async def lockdown(
         self,
         interaction: discord.Interaction,
@@ -167,7 +169,9 @@ class Lockdown(commands.Cog):
         unaffected_role="Role that can still use channels during lockdown",
         message="Optional message to send in all locked channels",
     )
+    @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
     async def lockdownall(
         self,
         interaction: discord.Interaction,
@@ -209,7 +213,9 @@ class Lockdown(commands.Cog):
         unaffected_role="Role to keep unaffected",
         message="Optional message to send in the channel",
     )
+    @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
     async def unlockdown(
         self,
         interaction: discord.Interaction,
@@ -248,7 +254,9 @@ class Lockdown(commands.Cog):
         unaffected_role="Role to keep unaffected",
         message="Optional message to send in all unlocked channels",
     )
+    @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
     async def unlockdownall(
         self,
         interaction: discord.Interaction,
@@ -280,6 +288,20 @@ class Lockdown(commands.Cog):
         )
 
         await interaction.followup.send("All channels have been unlocked.", ephemeral=True)
+
+    async def cog_app_command_error(
+        self,
+        interaction: discord.Interaction,
+        error: app_commands.AppCommandError,
+    ) -> None:
+        if isinstance(error, app_commands.MissingPermissions):
+            message = "You need Administrator permission to manage lockdown."
+            if interaction.response.is_done():
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+            return
+        raise error
 
 
 async def setup(bot: commands.Bot) -> None:

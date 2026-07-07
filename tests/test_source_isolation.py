@@ -68,3 +68,34 @@ def test_server_setting_environment_fallbacks_do_not_return() -> None:
         "RULES_CHANNEL_ID",
     }:
         assert name not in source
+
+
+def test_startup_loads_environment_before_runtime_paths() -> None:
+    main = _normalized("main.py")
+    db = _normalized("utils/db.py")
+
+    assert main.index("load_dotenv()") < main.index("from utils.db import close_db")
+    assert "os.makedirs(DATA_DIR, exist_ok=True)" in main
+    assert "os.makedirs(os.path.dirname(DB), exist_ok=True)" in db
+
+
+def test_kick_and_ban_require_specific_permissions() -> None:
+    actions = _normalized("cogs/moderation/actions.py")
+    views = _normalized("cogs/moderation/views.py")
+
+    assert "@app_commands.default_permissions(kick_members=True)" in actions
+    assert "@app_commands.checks.has_permissions(kick_members=True)" in actions
+    assert "@app_commands.default_permissions(ban_members=True)" in actions
+    assert "@app_commands.checks.has_permissions(ban_members=True)" in actions
+    assert '_check_permission(interaction, "kick_members", "Kick Members")' in views
+    assert '_check_permission(interaction, "ban_members", "Ban Members")' in views
+
+
+def test_admin_tools_have_runtime_permission_checks() -> None:
+    automod = _normalized("cogs/protection/automod.py")
+    lockdown = _normalized("cogs/lockdown.py")
+    rules = _normalized("cogs/community/rules.py")
+
+    assert automod.count("@app_commands.checks.has_permissions(administrator=True)") >= 4
+    assert lockdown.count("@app_commands.checks.has_permissions(administrator=True)") >= 4
+    assert rules.count("@app_commands.checks.has_permissions(administrator=True)") >= 2

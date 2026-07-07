@@ -7,7 +7,9 @@ import stat
 import aiosqlite
 
 log = logging.getLogger(__name__)
-DB = os.path.join(os.getenv("DATA_DIR", "/app/data"), "warnings.db")
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA_DIR = os.getenv("DATA_DIR", os.path.join(BASE_DIR, "data"))
+DB = os.path.join(DATA_DIR, "warnings.db")
 
 
 def _check_db_permissions() -> None:
@@ -289,6 +291,7 @@ async def _migrate_server_settings(db: aiosqlite.Connection) -> None:
 
 async def setup_db() -> aiosqlite.Connection:
     """Open the persistent connection and initialize its schema."""
+    os.makedirs(os.path.dirname(DB), exist_ok=True)
     db = await aiosqlite.connect(DB, timeout=10.0)
     await db.execute("PRAGMA journal_mode = WAL")
     await db.execute("PRAGMA cache_size = -64")

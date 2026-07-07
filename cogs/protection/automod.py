@@ -238,6 +238,17 @@ class RestrictModal(discord.ui.Modal):
                 self.mute_duration_input.default = str(existing["mute_duration"])
 
     async def on_submit(self, interaction: discord.Interaction) -> None:
+        if (
+            interaction.guild_id != self.channel.guild.id
+            or not isinstance(interaction.user, discord.Member)
+            or not interaction.user.guild_permissions.administrator
+        ):
+            await interaction.response.send_message(
+                "You need Administrator permission in this server to manage automod.",
+                ephemeral=True,
+            )
+            return
+
         punishment = self.punishment_input.value.strip().lower()
         if punishment not in ("kick", "ban", "mute"):
             await interaction.response.send_message(MSG_INVALID_PUNISHMENT, ephemeral=True)
@@ -517,6 +528,8 @@ class Automod(commands.Cog):
         name="restrict",
         description="Mark a channel as restricted; non-staff messages trigger punishment.",
     )
+    @app_commands.guild_only()
+    @app_commands.checks.has_permissions(administrator=True)
     @app_commands.describe(channel="The channel to restrict")
     async def restrict(
         self,
@@ -536,6 +549,8 @@ class Automod(commands.Cog):
         name="unrestrict",
         description="Remove a channel from the restricted list.",
     )
+    @app_commands.guild_only()
+    @app_commands.checks.has_permissions(administrator=True)
     @app_commands.describe(channel="The channel to unrestrict")
     async def unrestrict(
         self,
@@ -582,6 +597,8 @@ class Automod(commands.Cog):
         name="setpunishment",
         description="Update the punishment and DM message for a restricted channel.",
     )
+    @app_commands.guild_only()
+    @app_commands.checks.has_permissions(administrator=True)
     @app_commands.describe(channel="The restricted channel to update")
     async def setpunishment(
         self,
@@ -603,6 +620,8 @@ class Automod(commands.Cog):
         name="list",
         description="View all restricted channels and their current config.",
     )
+    @app_commands.guild_only()
+    @app_commands.checks.has_permissions(administrator=True)
     async def list_restricted(self, interaction: discord.Interaction) -> None:
         entries = _cache.all_for_guild(interaction.guild_id)
 
@@ -640,6 +659,20 @@ class Automod(commands.Cog):
             )
 
         await interaction.response.send_message(embed=embed, ephemeral=True)
+
+    async def cog_app_command_error(
+        self,
+        interaction: discord.Interaction,
+        error: app_commands.AppCommandError,
+    ) -> None:
+        if isinstance(error, app_commands.MissingPermissions):
+            message = "You need Administrator permission to manage automod."
+            if interaction.response.is_done():
+                await interaction.followup.send(message, ephemeral=True)
+            else:
+                await interaction.response.send_message(message, ephemeral=True)
+            return
+        raise error
 
 
 async def setup(bot: commands.Bot) -> None:

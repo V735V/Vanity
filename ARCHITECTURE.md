@@ -39,8 +39,9 @@ database when the process stops.
 
 ## Startup Lifecycle
 
-Database connection attempts are retried during startup. A failing cog is logged
-without preventing other cogs from loading.
+Database connection attempts are retried during startup. If any required cog
+fails to load, startup is aborted, so the bot never comes online with missing
+moderation or protection features.
 
 ## Module Ownership
 
@@ -60,6 +61,8 @@ without preventing other cogs from loading.
 | `utils/server_settings.py` | Server configuration persistence and cache |
 | `utils/event_filters.py` | Per-server event-filter persistence and cache |
 | `utils/antiraid.py` | Anti-raid configuration and slow-mode snapshots |
+| `utils/lockdown.py` | Pre-lockdown permission snapshots |
+| `utils/interactions.py` | Shared reporting for unexpected command errors |
 | `utils/verification.py` | Verification configuration and records |
 | `resources/` | YAML-controlled presentation text, colors, and feature options |
 
@@ -102,11 +105,12 @@ runtime directory.
 
 | Ownership model | Tables |
 | --- | --- |
-| Guild and member | `warnings`, `mod_actions`, `mod_notes`, `verification_records` |
+| Guild and member | `warnings`, `mod_actions`, `mod_notes`, `temp_bans`, `verification_records` |
 | Guild and case number | `moderation_cases` |
 | Guild and preset name | `reason_presets` |
 | Guild configuration | `server_settings`, `event_log_filters`, `anti_raid_settings`, `verification_settings`, `welcome_messages` |
 | Guild and channel | `automod_restricted_channels`, `anti_raid_slowmode_snapshots` |
+| Guild, channel, and role | `lockdown_permission_snapshots` |
 | Guild and rule | `rules`, `rule_allowed_roles` |
 | Channel with stored guild validation | `sticky_messages` |
 
@@ -211,6 +215,19 @@ Anti-raid join windows and activation locks are guild-scoped. Original channel
 slow-mode values are stored in SQLite so they can be restored after a restart or
 manual release.
 
+### Lockdown
+
+Original role permissions are stored in SQLite before a channel is locked. The
+first saved value is kept if a channel is locked twice, and a snapshot is deleted
+only after its permission has been restored, so a failed unlock can be retried.
+A per-guild lock stops lock and unlock commands from overlapping.
+
+### Temporary Bans
+
+Expirations are stored in SQLite and checked every minute. Lifting a ban by hand
+or issuing a permanent ban cancels the timer, so an old temporary ban cannot lift
+a newer permanent one.
+
 ### Verification
 
 The verification button uses a persistent Discord view with a fixed custom ID.
@@ -252,6 +269,8 @@ The pytest suite uses temporary SQLite databases and covers:
 - Wrong-guild case edits and deletion attempts.
 - Anti-raid, verification, community, and automod record isolation.
 - Destructive query scoping.
+- Lockdown round trips, temporary-ban cancellation, hierarchy checks, and
+  command error reporting, using simulated Discord objects.
 - Source-level guards against global channel lookup.
 - Source-level guards against server-setting environment fallbacks.
 

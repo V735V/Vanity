@@ -53,6 +53,11 @@ def hierarchy_error(interaction: discord.Interaction, member: discord.Member) ->
         return "You cannot use this action on yourself."
     if member == interaction.guild.me:
         return "You cannot use this action on me."
+    if member.id == interaction.guild.owner_id:
+        return "You cannot use this action on the server owner."
+    # The owner outranks everyone in Discord, whatever roles they hold.
+    if interaction.user.id == interaction.guild.owner_id:
+        return None
     if member.top_role >= interaction.user.top_role:
         return "You cannot use this action on a member with an equal or higher role than yours."
     return None

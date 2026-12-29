@@ -7,6 +7,9 @@ and SQLite. It combines moderation workflows, numbered cases, categorized event
 logs, anti-raid protection, member verification, sticky messages, welcome DMs,
 rule management, permission audits, and server lockdown tools in one bot.
 
+Vanity was originally built for a private Discord community. This repository is
+a public version of that bot and contains no server data or credentials.
+
 The project is designed as a portfolio-scale deployment for a small number of
 servers. Every server configures its own features through Discord, and all
 server-owned data is isolated by Discord guild ID.
@@ -29,7 +32,7 @@ For the system design and multi-server isolation model, read
 
 Additional data handling and permission docs:
 
-- [Command Permissions](docs/COMMAND_PERMISSIONS.md)
+- [Command Permissions](COMMAND_PERMISSIONS.md)
 - [Privacy Policy](PRIVACY.md)
 - [Security Policy](SECURITY.md)
 
@@ -102,7 +105,7 @@ The bot also checks role hierarchy and channel permissions before sensitive
 actions.
 
 For a command-by-command access matrix and invite guidance, read
-[Command Permissions](docs/COMMAND_PERMISSIONS.md).
+[Command Permissions](COMMAND_PERMISSIONS.md).
 
 ## Server Configuration
 
@@ -190,6 +193,17 @@ Vanity uses one SQLite database while keeping server-owned data separate:
 The test suite includes cross-server regression checks for these boundaries.
 See [Architecture](ARCHITECTURE.md) for the detailed model.
 
+## Lockdown Behavior
+
+`/lockdown` and `/lockdownall` save each channel's original permissions in
+SQLite before changing them. `/unlockdown` and `/unlockdownall` restore those
+values, so a channel that was read-only before a lockdown is read-only again
+afterwards, even if the bot restarted in between.
+
+`/unlockdownall` only touches channels that Vanity locked. For a channel locked
+by hand, or by a version older than this feature, use `/unlockdown` on that
+channel.
+
 ## Persistence And Backups
 
 The bot uses SQLite through a shared `aiosqlite` connection. The schema is
@@ -220,9 +234,10 @@ the isolated Linux test container:
 docker compose --profile test run --build --rm tests
 ```
 
-The 21-test suite covers schema creation, migrations, server settings, cases,
-event filters, anti-raid state, verification records, community records,
-destructive queries, and source-level isolation regressions.
+The suite covers schema creation, migrations, server settings, cases, event
+filters, anti-raid state, verification records, community records, destructive
+queries, and source-level isolation regressions. Behavior tests run the lockdown,
+ban, and error-handling code against simulated Discord objects.
 
 GitHub Actions automatically runs Ruff, the pytest suite, and a production
 Docker image build for every push and pull request.
@@ -238,6 +253,7 @@ cogs/
 resources/         YAML presentation and feature configuration
 utils/             SQLite schema and reusable persistence helpers
 tests/             Multi-server isolation and regression tests
+PRIVACY.md          What the bot stores and how to have it removed
 ARCHITECTURE.md     System design and multi-server isolation documentation
 main.py            Bot startup, database lifecycle, and cog loading
 ```
@@ -292,4 +308,4 @@ This project is licensed under the terms in [LICENSE](LICENSE).
 
 ## Credits
 
-Created by Vanitas.
+Created by Hassan Nawaz.

@@ -56,7 +56,7 @@ sensitive commands.
 | `/eventlogs` | Administrator | Enables or disables event categories |
 | `/auditchannel`, `/auditrole` | Administrator | Sends full audit reports to the mod log |
 | `/permissioncheck` | Administrator | Checks bot permissions in the server |
-| `/lockdown`, `/lockdownall`, `/unlockdown`, `/unlockdownall` | Administrator | Changes channel overwrites |
+| `/lockdown`, `/lockdownall`, `/unlockdown`, `/unlockdownall` | Administrator | Changes channel overwrites and restores them on unlock |
 | `/ping` | Moderate Members | Basic latency check |
 | `/help` | Moderate Members | Shows command help |
 

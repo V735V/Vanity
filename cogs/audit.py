@@ -13,6 +13,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from utils.colors import SIGNATURE_COLOR, SUCCESS_COLOR
+from utils.interactions import report_unexpected_error
 from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
@@ -365,6 +366,8 @@ class Audit(commands.Cog):
                 RATE_LIMIT_MESSAGE.format(seconds=error.retry_after),
                 ephemeral=True,
             )
+        else:
+            await report_unexpected_error(interaction, error, "run the permission audit")
 
     @app_commands.command(
         name="auditrole",
@@ -433,6 +436,8 @@ class Audit(commands.Cog):
                 RATE_LIMIT_MESSAGE.format(seconds=error.retry_after),
                 ephemeral=True,
             )
+        else:
+            await report_unexpected_error(interaction, error, "run the permission audit")
 
 
 async def setup(bot: commands.Bot) -> None:

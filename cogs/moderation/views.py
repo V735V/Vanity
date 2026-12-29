@@ -1,6 +1,7 @@
 import aiosqlite
 import discord
 
+from utils.db import delete_temp_ban
 from utils.server_settings import get_google_form_link
 
 from . import shared
@@ -246,6 +247,7 @@ class WarningActionView(discord.ui.View):
             )
             return
 
+        await delete_temp_ban(self.db, interaction.guild_id, self.member.id)
         await shared.log_mod_action(
             self.db, uid, gid, "Ban", self.reason, str(interaction.user.id)
         )

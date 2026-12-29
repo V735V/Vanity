@@ -4,6 +4,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from utils.interactions import report_unexpected_error
+
 from . import shared, views
 
 log = logging.getLogger(__name__)
@@ -185,6 +187,8 @@ class ModerationRecords(commands.Cog):
     ) -> None:
         if isinstance(error, app_commands.MissingPermissions):
             await self._perm_error(interaction, "view moderation history")
+        else:
+            await report_unexpected_error(interaction, error, "view moderation history")
 
     @app_commands.command(
         name="removewarning", description="Remove an active warning from a member"
@@ -222,6 +226,8 @@ class ModerationRecords(commands.Cog):
     ) -> None:
         if isinstance(error, app_commands.MissingPermissions):
             await self._perm_error(interaction, "remove warnings")
+        else:
+            await report_unexpected_error(interaction, error, "remove warnings")
 
     @app_commands.command(
         name="addnote", description="Add a private moderator note to a member's record"
@@ -265,6 +271,8 @@ class ModerationRecords(commands.Cog):
     ) -> None:
         if isinstance(error, app_commands.MissingPermissions):
             await self._perm_error(interaction, "add notes")
+        else:
+            await report_unexpected_error(interaction, error, "add notes")
 
     @app_commands.command(
         name="removenote", description="Remove a moderator note from a member's record"
@@ -302,6 +310,8 @@ class ModerationRecords(commands.Cog):
     ) -> None:
         if isinstance(error, app_commands.MissingPermissions):
             await self._perm_error(interaction, "remove notes")
+        else:
+            await report_unexpected_error(interaction, error, "remove notes")
 
 
 async def setup(bot: commands.Bot) -> None:

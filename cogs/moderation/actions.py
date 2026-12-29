@@ -5,6 +5,9 @@ import discord
 from discord import app_commands
 from discord.ext import commands, tasks
 
+from utils.db import delete_temp_ban
+from utils.interactions import report_unexpected_error
+
 from . import shared, views
 
 log = logging.getLogger(__name__)
@@ -84,6 +87,8 @@ class ModerationActions(commands.Cog):
                 f"{error.retry_after:.0f} seconds.",
                 ephemeral=True,
             )
+        else:
+            await report_unexpected_error(interaction, error, action)
 
     async def _save_temp_ban(
         self,
@@ -118,12 +123,10 @@ class ModerationActions(commands.Cog):
         )
         await self.db.commit()
 
-    async def _delete_temp_ban(self, guild_id: int, user_id: int) -> None:
-        await self.db.execute(
-            "DELETE FROM temp_bans WHERE guild_id = ? AND user_id = ?",
-            (str(guild_id), str(user_id)),
-        )
-        await self.db.commit()
+    @commands.Cog.listener()
+    async def on_member_unban(self, guild: discord.Guild, user: discord.User) -> None:
+        """Cancel the timer when a ban is lifted by hand, including outside the bot."""
+        await delete_temp_ban(self.db, guild.id, user.id)
 
     @tasks.loop(minutes=1)
     async def expire_temp_bans(self) -> None:
@@ -172,7 +175,7 @@ class ModerationActions(commands.Cog):
                 continue
 
             if should_clear:
-                await self._delete_temp_ban(int(guild_id), int(user_id))
+                await delete_temp_ban(self.db, int(guild_id), int(user_id))
                 await shared.log_mod_action(
                     self.db,
                     str(user_id),
@@ -419,6 +422,7 @@ class ModerationActions(commands.Cog):
                 )
             return
 
+        await delete_temp_ban(self.db, interaction.guild_id, member.id)
         await shared.log_mod_action(self.db, uid, gid, "Ban", reason, mod_id)
         case_number = await shared.create_mod_case(
             self.db,
@@ -612,6 +616,7 @@ class ModerationActions(commands.Cog):
             )
             return
 
+        await delete_temp_ban(self.db, interaction.guild_id, user.id)
         await shared.send_dm(
             user,
             shared.dm_embed(

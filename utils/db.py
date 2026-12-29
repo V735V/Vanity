@@ -128,6 +128,16 @@ _DDL: list[str] = [
     )
     """,
     """
+    CREATE TABLE IF NOT EXISTS lockdown_permission_snapshots (
+        guild_id       TEXT NOT NULL,
+        channel_id     TEXT NOT NULL,
+        role_id        TEXT NOT NULL,
+        permission     TEXT NOT NULL,
+        original_value INTEGER,
+        PRIMARY KEY (guild_id, channel_id, role_id, permission)
+    )
+    """,
+    """
     CREATE TABLE IF NOT EXISTS verification_settings (
         guild_id                  TEXT PRIMARY KEY,
         enabled                   INTEGER NOT NULL DEFAULT 1,
@@ -329,5 +339,18 @@ async def log_mod_action(
         "INSERT INTO mod_actions (user_id, guild_id, action, reason, moderator_id)"
         " VALUES (?, ?, ?, ?, ?)",
         (user_id, guild_id, action, reason, moderator_id),
+    )
+    await db.commit()
+
+
+async def delete_temp_ban(
+    db: aiosqlite.Connection,
+    guild_id: int,
+    user_id: int,
+) -> None:
+    """Cancel a scheduled unban so it cannot lift a later ban."""
+    await db.execute(
+        "DELETE FROM temp_bans WHERE guild_id = ? AND user_id = ?",
+        (str(guild_id), str(user_id)),
     )
     await db.commit()

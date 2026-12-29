@@ -4,10 +4,9 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
 WORKDIR /app
 
-RUN uv pip install --system --no-cache-dir \
-    "aiosqlite==0.22.1" \
-    "pytest>=8.3,<10" \
-    "pytest-asyncio>=0.25,<2"
+COPY pyproject.toml .
+
+RUN uv pip install --system --no-cache-dir ".[test]"
 
 COPY . .
 

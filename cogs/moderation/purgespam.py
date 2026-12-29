@@ -7,6 +7,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from utils.interactions import report_unexpected_error
+
 from . import shared
 
 log = logging.getLogger(__name__)
@@ -113,6 +115,8 @@ class ModerationPurgeSpam(commands.Cog):
             await interaction.response.send_message(
                 "You don't have permission to purge messages!", ephemeral=True
             )
+        else:
+            await report_unexpected_error(interaction, error, "purge messages")
 
 
 async def setup(bot: commands.Bot) -> None:

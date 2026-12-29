@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import logging
+from collections import defaultdict
 
 import aiosqlite
 import discord
@@ -8,6 +10,12 @@ from discord import app_commands
 from discord.ext import commands
 
 from utils.colors import DANGER_COLOR, SIGNATURE_COLOR, SUCCESS_COLOR
+from utils.lockdown import (
+    delete_channel_snapshots,
+    delete_permission_snapshot,
+    get_permission_snapshots,
+    save_permission_snapshot,
+)
 from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
@@ -15,60 +23,102 @@ log = logging.getLogger(__name__)
 DEFAULT_PROTECTED_ROLES = {"Moderator", "Admin"}
 
 
-async def lock_text_channel(
-    channel: discord.TextChannel,
-    locked: bool,
-    unaffected_role: discord.Role | None,
-    guild: discord.Guild,
+def _lock_permission(channel: discord.abc.GuildChannel) -> str | None:
+    """Return the permission a lockdown controls, or None if unsupported."""
+    if isinstance(channel, discord.VoiceChannel):
+        return "connect"
+    if isinstance(channel, discord.TextChannel):
+        return "send_messages"
+    return None
+
+
+async def _set_role_permission(
+    channel: discord.abc.GuildChannel,
+    role: discord.Role,
+    permission: str,
+    value: bool | None,
 ) -> None:
-    overwrite_everyone = channel.overwrites_for(guild.default_role)
-    overwrite_everyone.send_messages = not locked
-    await channel.set_permissions(guild.default_role, overwrite=overwrite_everyone)
-
-    if unaffected_role:
-        overwrite_role = channel.overwrites_for(unaffected_role)
-        overwrite_role.send_messages = True
-        await channel.set_permissions(unaffected_role, overwrite=overwrite_role)
-    else:
-        for role in guild.roles:
-            if role.name in DEFAULT_PROTECTED_ROLES:
-                overwrite_role = channel.overwrites_for(role)
-                overwrite_role.send_messages = True
-                await channel.set_permissions(role, overwrite=overwrite_role)
-
-
-async def lock_voice_channel(
-    channel: discord.VoiceChannel,
-    locked: bool,
-    unaffected_role: discord.Role | None,
-    guild: discord.Guild,
-) -> None:
-    overwrite_everyone = channel.overwrites_for(guild.default_role)
-    overwrite_everyone.connect = not locked
-    await channel.set_permissions(guild.default_role, overwrite=overwrite_everyone)
-
-    if unaffected_role:
-        overwrite_role = channel.overwrites_for(unaffected_role)
-        overwrite_role.connect = True
-        await channel.set_permissions(unaffected_role, overwrite=overwrite_role)
-    else:
-        for role in guild.roles:
-            if role.name in DEFAULT_PROTECTED_ROLES:
-                overwrite_role = channel.overwrites_for(role)
-                overwrite_role.connect = True
-                await channel.set_permissions(role, overwrite=overwrite_role)
+    # Always send the edit: the cached overwrite can lag behind a recent change,
+    # so a matching cached value does not prove that Discord already has it.
+    overwrite = channel.overwrites_for(role)
+    setattr(overwrite, permission, value)
+    if not overwrite.is_empty():
+        await channel.set_permissions(role, overwrite=overwrite)
+        return
+    try:
+        await channel.set_permissions(role, overwrite=None)
+    except discord.NotFound:
+        pass  # The overwrite is already gone, which is the state we want.
 
 
 async def lock_channel(
+    db: aiosqlite.Connection,
     channel: discord.abc.GuildChannel,
-    locked: bool,
     unaffected_role: discord.Role | None,
     guild: discord.Guild,
-) -> None:
-    if isinstance(channel, discord.VoiceChannel):
-        await lock_voice_channel(channel, locked, unaffected_role, guild)
-    elif isinstance(channel, discord.TextChannel):
-        await lock_text_channel(channel, locked, unaffected_role, guild)
+) -> bool:
+    """Lock a channel, saving the original permissions first.
+
+    Returns False if the channel type does not support lockdown.
+    """
+    permission = _lock_permission(channel)
+    if permission is None:
+        return False
+
+    allowed_roles = (
+        [unaffected_role]
+        if unaffected_role
+        else [role for role in guild.roles if role.name in DEFAULT_PROTECTED_ROLES]
+    )
+    changes = [(role, True) for role in allowed_roles]
+    changes.append((guild.default_role, False))
+
+    for role, value in changes:
+        original = getattr(channel.overwrites_for(role), permission)
+        created = await save_permission_snapshot(
+            db, guild.id, channel.id, role.id, permission, original
+        )
+        try:
+            await _set_role_permission(channel, role, permission, value)
+        except discord.HTTPException:
+            if created:
+                await delete_permission_snapshot(
+                    db, guild.id, channel.id, role.id, permission
+                )
+            raise
+    return True
+
+
+async def unlock_channel(
+    db: aiosqlite.Connection,
+    channel: discord.abc.GuildChannel,
+    unaffected_role: discord.Role | None,
+    guild: discord.Guild,
+) -> bool:
+    """Restore the permissions saved by lock_channel.
+
+    Returns False if there is no saved lockdown for the channel. A snapshot is
+    deleted only after its permission is restored, so a failed unlock can be
+    retried.
+    """
+    snapshots = await get_permission_snapshots(db, guild.id, channel.id)
+    for role_id, permission, original in snapshots:
+        role = guild.get_role(role_id)
+        if role is not None and role != unaffected_role:
+            await _set_role_permission(channel, role, permission, original)
+        await delete_permission_snapshot(db, guild.id, channel.id, role_id, permission)
+    return bool(snapshots)
+
+
+def is_blocked_for_everyone(
+    channel: discord.abc.GuildChannel,
+    guild: discord.Guild,
+) -> bool:
+    permission = _lock_permission(channel)
+    return (
+        permission is not None
+        and getattr(channel.overwrites_for(guild.default_role), permission) is False
+    )
 
 
 async def send_mod_log(
@@ -97,7 +147,10 @@ async def send_mod_log(
     if custom_message:
         embed.add_field(name="Message", value=custom_message, inline=False)
 
-    await log_channel.send(embed=embed)
+    try:
+        await log_channel.send(embed=embed)
+    except discord.HTTPException as exc:
+        log.warning("Failed to send lockdown log: %s", exc)
 
 
 async def send_channel_message(
@@ -118,6 +171,12 @@ class Lockdown(commands.Cog):
     def __init__(self, bot: commands.Bot, db: aiosqlite.Connection) -> None:
         self.bot = bot
         self.db = db
+        # Stops a lock and an unlock in the same server from overlapping.
+        self.guild_locks: dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
+
+    @commands.Cog.listener()
+    async def on_guild_channel_delete(self, channel: discord.abc.GuildChannel) -> None:
+        await delete_channel_snapshots(self.db, channel.guild.id, channel.id)
 
     @app_commands.command(
         name="lockdown",
@@ -140,12 +199,24 @@ class Lockdown(commands.Cog):
     ) -> None:
         await interaction.response.defer(ephemeral=True)
 
-        await lock_channel(
-            channel,
-            locked=True,
-            unaffected_role=unaffected_role,
-            guild=interaction.guild,
-        )
+        try:
+            async with self.guild_locks[interaction.guild_id]:
+                locked = await lock_channel(
+                    self.db, channel, unaffected_role, interaction.guild
+                )
+        except discord.HTTPException as exc:
+            log.warning("Could not lock channel %s: %s", channel.id, exc)
+            await interaction.followup.send(
+                f"I could not fully lock {channel.mention}. Check my Manage Roles "
+                "permission in that channel, then try again.",
+                ephemeral=True,
+            )
+            return
+        if not locked:
+            await interaction.followup.send(
+                "Only text and voice channels can be locked.", ephemeral=True
+            )
+            return
 
         if message:
             await send_channel_message(channel, message)
@@ -180,18 +251,26 @@ class Lockdown(commands.Cog):
     ) -> None:
         await interaction.response.defer(ephemeral=True)
 
-        for channel in interaction.guild.channels:
-            try:
-                await lock_channel(
-                    channel,
-                    locked=True,
-                    unaffected_role=unaffected_role,
-                    guild=interaction.guild,
-                )
+        locked = 0
+        failed = 0
+        async with self.guild_locks[interaction.guild_id]:
+            for channel in interaction.guild.channels:
+                try:
+                    if not await lock_channel(
+                        self.db, channel, unaffected_role, interaction.guild
+                    ):
+                        continue
+                except Exception as exc:
+                    failed += 1
+                    log.warning("Could not lock channel %s: %s", channel.id, exc)
+                    continue
+                locked += 1
                 if message:
                     await send_channel_message(channel, message)
-            except Exception as e:
-                log.warning("Could not lock channel %s: %s", channel.name, e)
+
+        result = f"Locked {locked} channel(s)."
+        if failed:
+            result += f" {failed} failed; check my Manage Roles permission there."
 
         await send_mod_log(
             bot=self.bot,
@@ -202,7 +281,7 @@ class Lockdown(commands.Cog):
             custom_message=message,
         )
 
-        await interaction.followup.send("All channels have been locked.", ephemeral=True)
+        await interaction.followup.send(result, ephemeral=True)
 
     @app_commands.command(
         name="unlockdown",
@@ -210,7 +289,7 @@ class Lockdown(commands.Cog):
     )
     @app_commands.describe(
         channel="The channel to unlock (text or voice)",
-        unaffected_role="Role to keep unaffected",
+        unaffected_role="Role that keeps the access it was given during lockdown",
         message="Optional message to send in the channel",
     )
     @app_commands.guild_only()
@@ -225,12 +304,39 @@ class Lockdown(commands.Cog):
     ) -> None:
         await interaction.response.defer(ephemeral=True)
 
-        await lock_channel(
-            channel,
-            locked=False,
-            unaffected_role=unaffected_role,
-            guild=interaction.guild,
-        )
+        note = ""
+        try:
+            async with self.guild_locks[interaction.guild_id]:
+                unlocked = await unlock_channel(
+                    self.db, channel, unaffected_role, interaction.guild
+                )
+                if not unlocked and is_blocked_for_everyone(channel, interaction.guild):
+                    # Locked by hand or by a version without snapshots. The admin
+                    # named this channel, so clear the block without granting access.
+                    await _set_role_permission(
+                        channel,
+                        interaction.guild.default_role,
+                        _lock_permission(channel),
+                        None,
+                    )
+                    unlocked = True
+                    note = (
+                        " No saved permissions were found, so I only removed the "
+                        "block for everyone."
+                    )
+        except discord.HTTPException as exc:
+            log.warning("Could not unlock channel %s: %s", channel.id, exc)
+            await interaction.followup.send(
+                f"I could not fully unlock {channel.mention}. Check my Manage Roles "
+                "permission in that channel, then try again.",
+                ephemeral=True,
+            )
+            return
+        if not unlocked:
+            await interaction.followup.send(
+                f"{channel.mention} is not locked.", ephemeral=True
+            )
+            return
 
         if message:
             await send_channel_message(channel, message)
@@ -244,14 +350,16 @@ class Lockdown(commands.Cog):
             custom_message=message,
         )
 
-        await interaction.followup.send(f"{channel.mention} has been unlocked.", ephemeral=True)
+        await interaction.followup.send(
+            f"{channel.mention} has been unlocked.{note}", ephemeral=True
+        )
 
     @app_commands.command(
         name="unlockdownall",
         description="Unlock all text and voice channels in the server.",
     )
     @app_commands.describe(
-        unaffected_role="Role to keep unaffected",
+        unaffected_role="Role that keeps the access it was given during lockdown",
         message="Optional message to send in all unlocked channels",
     )
     @app_commands.guild_only()
@@ -265,18 +373,34 @@ class Lockdown(commands.Cog):
     ) -> None:
         await interaction.response.defer(ephemeral=True)
 
-        for channel in interaction.guild.channels:
-            try:
-                await lock_channel(
-                    channel,
-                    locked=False,
-                    unaffected_role=unaffected_role,
-                    guild=interaction.guild,
-                )
+        unlocked = 0
+        failed = 0
+        still_blocked = 0
+        async with self.guild_locks[interaction.guild_id]:
+            for channel in interaction.guild.channels:
+                try:
+                    if not await unlock_channel(
+                        self.db, channel, unaffected_role, interaction.guild
+                    ):
+                        if is_blocked_for_everyone(channel, interaction.guild):
+                            still_blocked += 1
+                        continue
+                except Exception as exc:
+                    failed += 1
+                    log.warning("Could not unlock channel %s: %s", channel.id, exc)
+                    continue
+                unlocked += 1
                 if message:
                     await send_channel_message(channel, message)
-            except Exception as e:
-                log.warning("Could not unlock channel %s: %s", channel.name, e)
+
+        result = f"Unlocked {unlocked} channel(s) and restored their permissions."
+        if failed:
+            result += f" {failed} failed; run this again after checking my permissions."
+        if still_blocked:
+            result += (
+                f" Left {still_blocked} read-only channel(s) alone because Vanity has "
+                "no saved lockdown for them. Use `/unlockdown` to open one."
+            )
 
         await send_mod_log(
             bot=self.bot,
@@ -287,7 +411,7 @@ class Lockdown(commands.Cog):
             custom_message=message,
         )
 
-        await interaction.followup.send("All channels have been unlocked.", ephemeral=True)
+        await interaction.followup.send(result, ephemeral=True)
 
     async def cog_app_command_error(
         self,

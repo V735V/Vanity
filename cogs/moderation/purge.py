@@ -4,6 +4,8 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from utils.interactions import report_unexpected_error
+
 from . import shared
 
 log = logging.getLogger(__name__)
@@ -107,6 +109,8 @@ class ModerationPurge(commands.Cog):
     ) -> None:
         if isinstance(error, app_commands.MissingPermissions):
             await self._perm_error(interaction, "purge messages")
+        else:
+            await report_unexpected_error(interaction, error, "purge messages")
 
 
 async def setup(bot: commands.Bot) -> None:

@@ -21,7 +21,7 @@ from utils.antiraid import (
 )
 from utils.cases import create_case
 from utils.colors import DANGER_COLOR, SIGNATURE_COLOR, SUCCESS_COLOR
-from utils.db import log_mod_action
+from utils.db import delete_temp_ban, log_mod_action
 from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
@@ -208,6 +208,8 @@ class AntiRaid(commands.Cog):
 
         action = f"Anti-Raid {config.action.title()}"
         try:
+            if config.action == "ban":
+                await delete_temp_ban(self.db, member.guild.id, member.id)
             await log_mod_action(
                 self.db,
                 str(member.id),

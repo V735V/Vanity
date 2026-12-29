@@ -13,7 +13,7 @@ from discord.ext import commands
 
 from utils.cases import create_case
 from utils.colors import DANGER_COLOR_VALUE, SUCCESS_COLOR_VALUE
-from utils.db import log_mod_action
+from utils.db import delete_temp_ban, log_mod_action
 from utils.server_settings import get_mod_log_channel_id
 
 log = logging.getLogger(__name__)
@@ -443,6 +443,8 @@ class Automod(commands.Cog):
 
         case_number: int | None = None
         if punishment_applied:
+            if punishment == "ban":
+                await delete_temp_ban(self.db, guild.id, member.id)
             action = punishment.title()
             expires_at = None
             if punishment == "mute" and mute_duration:

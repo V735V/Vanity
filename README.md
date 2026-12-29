@@ -308,4 +308,4 @@ This project is licensed under the terms in [LICENSE](LICENSE).
 
 ## Credits
 
-Created by Vanitas.
+Created by Hassan Nawaz.
